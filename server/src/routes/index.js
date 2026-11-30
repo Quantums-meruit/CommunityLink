@@ -206,12 +206,15 @@ router.post(
   authLimit,
   asyncRoute(async (req, res) => {
     const { name, email, password } = req.body;
+    const normalizedEmail =
+      typeof email === "string" ? email.trim().toLowerCase() : "";
 
     if (
       typeof name !== "string" ||
       !name.trim() ||
-      typeof email !== "string" ||
-      !/^\S+@\S+\.\S+$/.test(email) ||
+      name.trim().length > 80 ||
+      !/^\S+@\S+\.\S+$/.test(normalizedEmail) ||
+      normalizedEmail.length > 254 ||
       typeof password !== "string" ||
       password.length < 8 ||
       Buffer.byteLength(password, "utf8") > 72
@@ -219,21 +222,33 @@ router.post(
       return fail(
         res,
         400,
-        "Name, valid email and password (at least 8 characters) are required."
+        "Name (1–80 characters), valid email and password (8–72 bytes) are required."
       );
     }
 
-    const normalized = email.toLowerCase().trim();
-
-    if (await User.exists({ email: normalized })) {
+    // The existence check gives a clear response for normal duplicate attempts.
+    // The unique index remains the final guard if two requests race each other.
+    if (await User.exists({ email: normalizedEmail })) {
       return fail(res, 409, "An account with this email already exists.");
     }
 
-    const user = await User.create({
-      name: name.trim(),
-      email: normalized,
-      password: await bcrypt.hash(password, 12),
-    });
+    let user;
+
+    try {
+      user = await User.create({
+        name: name.trim(),
+        email: normalizedEmail,
+        password: await bcrypt.hash(password, 12),
+      });
+    } catch (error) {
+      // A concurrent registration can pass the check above before either
+      // request writes. Translate MongoDB's duplicate-key response to a 409.
+      if (error?.code === 11000 && error?.keyPattern?.email) {
+        return fail(res, 409, "An account with this email already exists.");
+      }
+
+      throw error;
+    }
 
     cookie(res, tokenFor(user));
 
