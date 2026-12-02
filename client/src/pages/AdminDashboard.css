@@ -1,8 +1,10 @@
 .admin-dashboard {
   display: grid;
+  width: 100%;
+  min-width: 0;
   gap: 30px;
   max-width: 1440px;
-  margin: 0 auto;
+  margin: 0;
 }
 
 .admin-dashboard-header {

@@ -336,6 +336,7 @@ select:focus-visible {
 
 .app-main {
   display: flex;
+  width: 100%;
   min-width: 0;
   min-height: 100vh;
   flex-direction: column;
