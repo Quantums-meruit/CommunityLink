@@ -2137,23 +2137,87 @@ router.get(
   "/admin/dashboard",
   protect,
   requireAdmin,
-  asyncRoute(async (req, res) =>
+  asyncRoute(async (req, res) => {
+    const activityStart = new Date();
+    activityStart.setUTCHours(0, 0, 0, 0);
+    activityStart.setUTCDate(activityStart.getUTCDate() - 6);
+
+    const activityEnd = new Date(activityStart);
+    activityEnd.setUTCDate(activityEnd.getUTCDate() + 7);
+
+    const activityDates = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(activityStart);
+      date.setUTCDate(date.getUTCDate() + index);
+      return date.toISOString().slice(0, 10);
+    });
+
+    const countByDay = (Model) =>
+      Model.aggregate([
+        {
+          $match: {
+            createdAt: { $gte: activityStart, $lt: activityEnd },
+          },
+        },
+        {
+          $group: {
+            _id: {
+              $dateToString: {
+                format: "%Y-%m-%d",
+                date: "$createdAt",
+                timezone: "UTC",
+              },
+            },
+            count: { $sum: 1 },
+          },
+        },
+      ]);
+
+    const [
+      users,
+      communities,
+      posts,
+      openReports,
+      pendingBusinesses,
+      newUsers,
+      newCommunities,
+      newPosts,
+    ] = await Promise.all([
+      User.countDocuments(),
+      Community.countDocuments({ status: "active" }),
+      Post.countDocuments({ status: "published" }),
+      Report.countDocuments({ status: "open" }),
+      Business.countDocuments({ status: "pending" }),
+      countByDay(User),
+      countByDay(Community),
+      countByDay(Post),
+    ]);
+
+    const activityByDate = new Map(
+      activityDates.map((date) => [
+        date,
+        { date, users: 0, communities: 0, posts: 0 },
+      ])
+    );
+
+    for (const [field, entries] of [
+      ["users", newUsers],
+      ["communities", newCommunities],
+      ["posts", newPosts],
+    ]) {
+      for (const entry of entries) {
+        activityByDate.get(entry._id)[field] = entry.count;
+      }
+    }
+
     ok(res, {
-      users: await User.countDocuments(),
-      communities: await Community.countDocuments({
-        status: "active",
-      }),
-      posts: await Post.countDocuments({
-        status: "published",
-      }),
-      openReports: await Report.countDocuments({
-        status: "open",
-      }),
-      pendingBusinesses: await Business.countDocuments({
-        status: "pending",
-      }),
-    })
-  )
+      users,
+      communities,
+      posts,
+      openReports,
+      pendingBusinesses,
+      activity: activityDates.map((date) => activityByDate.get(date)),
+    });
+  })
 );
 
 // List business submissions awaiting administrator review.

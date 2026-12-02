@@ -5,6 +5,7 @@ import api from "../services/api";
 import ResourceList from "../components/common/ResourceList";
 import ResourceForm from "../components/forms/ResourceForm";
 import { ErrorMessage, Loading } from "../components/common/Feedback";
+import AdminActivityChart from "./Admin/AdminActivityChart";
 import "./AdminDashboard.css";
 
 // This module centralizes the generic CRUD/list patterns for the app's content
@@ -652,6 +653,8 @@ export function AdminDashboard() {
               </article>
             ))}
           </div>
+
+          <AdminActivityChart activity={stats.activity} />
 
           <section
             className="admin-dashboard-actions"
