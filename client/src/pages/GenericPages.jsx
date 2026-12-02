@@ -559,6 +559,9 @@ export function AdminDashboard() {
           <h1>Admin dashboard</h1>
           <p>Review key activity across the CommunityLink platform.</p>
         </div>
+        <Link className="button button-primary" to="/admin/reports">
+          Review reports
+        </Link>
       </div>
 
       {error && (

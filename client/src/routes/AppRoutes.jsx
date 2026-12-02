@@ -10,6 +10,7 @@ const LoginPage = lazy(() => import("../pages/Auth/LoginPage"));
 const RegisterPage = lazy(() => import("../pages/Auth/RegisterPage"));
 const DashboardPage = lazy(() => import("../pages/Dashboard/DashboardPage"));
 const ProfilePage = lazy(() => import("../pages/Profile/ProfilePage"));
+const AdminReportsPage = lazy(() => import("../pages/Admin/AdminReportsPage"));
 
 const lazyGenericPage = (name) =>
   lazy(() =>
@@ -80,6 +81,16 @@ export default function AppRoutes() {
               <ProtectedRoute>
                 <AdminRoute>
                   <AdminDashboard />
+                </AdminRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="admin/reports"
+            element={
+              <ProtectedRoute>
+                <AdminRoute>
+                  <AdminReportsPage />
                 </AdminRoute>
               </ProtectedRoute>
             }
