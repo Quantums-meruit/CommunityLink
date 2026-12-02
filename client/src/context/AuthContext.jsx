@@ -59,6 +59,7 @@ export function AuthProvider({ children }) {
         // store the new session user, and return that profile to the caller.
         const response = await api.post("/auth/register", data);
         setUser(response.data.data.user);
+        setSessionError("");
         return response.data.data.user;
       },
 
