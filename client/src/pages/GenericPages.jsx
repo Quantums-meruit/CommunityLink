@@ -512,7 +512,82 @@ export function Notifications() {
 }
 
 export function AdminDashboard() {
-  return <section><h1>Admin dashboard</h1><p>Admin tools are available here.</p></section>;
+  const [stats, setStats] = useState(null);
+  const [error, setError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    let isCurrentRequest = true;
+
+    async function loadStats() {
+      setError("");
+
+      try {
+        const response = await api.get("/admin/dashboard");
+
+        if (isCurrentRequest) {
+          setStats(unwrapData(response));
+        }
+      } catch (requestError) {
+        if (isCurrentRequest) {
+          setError(requestError.message);
+        }
+      }
+    }
+
+    loadStats();
+
+    // Ignore this request if the administrator leaves the page before it finishes.
+    return () => {
+      isCurrentRequest = false;
+    };
+  }, [refreshKey]);
+
+  const dashboardStats = [
+    { key: "users", label: "Registered users" },
+    { key: "communities", label: "Active communities" },
+    { key: "posts", label: "Published posts" },
+    { key: "openReports", label: "Open reports" },
+    { key: "pendingBusinesses", label: "Pending businesses" },
+  ];
+
+  return (
+    <section>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">ADMINISTRATION</p>
+          <h1>Admin dashboard</h1>
+          <p>Review key activity across the CommunityLink platform.</p>
+        </div>
+      </div>
+
+      {error && (
+        <>
+          <ErrorMessage>{error}</ErrorMessage>
+          <button
+            className="button button-outline"
+            type="button"
+            onClick={() => setRefreshKey((key) => key + 1)}
+          >
+            Try again
+          </button>
+        </>
+      )}
+
+      {!error && !stats && <Loading />}
+
+      {stats && (
+        <div className="card-grid" aria-label="Platform statistics">
+          {dashboardStats.map(({ key, label }) => (
+            <article className="resource-card" key={key}>
+              <p className="card-meta">{label}</p>
+              <h2>{stats[key] ?? "—"}</h2>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
 }
 
 export function NotFound() {
