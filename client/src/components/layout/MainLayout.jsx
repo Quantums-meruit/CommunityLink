@@ -5,7 +5,7 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import PageMetadata from "../common/PageMetadata";
 
@@ -15,17 +15,40 @@ export default function MainLayout() {
   const location = useLocation();
   const [signOutError, setSignOutError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
+  const [isMobile, setIsMobile] = useState(
+    () => window.matchMedia("(max-width: 650px)").matches,
+  );
   const [sidebarOpen, setSidebarOpen] = useState(
     () => !window.matchMedia("(max-width: 650px)").matches,
   );
+  const sidebarRef = useRef(null);
+  const menuToggleRef = useRef(null);
+  const wasSidebarOpen = useRef(sidebarOpen);
 
   useEffect(() => {
     const mobileQuery = window.matchMedia("(max-width: 650px)");
-    const syncSidebar = () => setSidebarOpen(!mobileQuery.matches);
+    const syncSidebar = () => {
+      setIsMobile(mobileQuery.matches);
+      setSidebarOpen(!mobileQuery.matches);
+    };
 
     mobileQuery.addEventListener("change", syncSidebar);
     return () => mobileQuery.removeEventListener("change", syncSidebar);
   }, []);
+
+  useEffect(() => {
+    if (isMobile && sidebarOpen) {
+      sidebarRef.current
+        ?.querySelector(
+          'a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])',
+        )
+        ?.focus();
+    } else if (isMobile && wasSidebarOpen.current && !sidebarOpen) {
+      menuToggleRef.current?.focus();
+    }
+
+    wasSidebarOpen.current = sidebarOpen;
+  }, [isMobile, sidebarOpen]);
 
   useEffect(() => {
     if (window.matchMedia("(max-width: 650px)").matches) {
@@ -66,6 +89,32 @@ export default function MainLayout() {
     ["Opportunities", "/opportunities"],
   ];
 
+  function containSidebarFocus(event) {
+    if (!isMobile || !sidebarOpen || event.key !== "Tab") {
+      return;
+    }
+
+    const focusableItems = sidebarRef.current?.querySelectorAll(
+      'a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])',
+    );
+    if (!focusableItems?.length) {
+      event.preventDefault();
+      sidebarRef.current?.focus();
+      return;
+    }
+
+    const firstItem = focusableItems[0];
+    const lastItem = focusableItems[focusableItems.length - 1];
+
+    if (event.shiftKey && document.activeElement === firstItem) {
+      event.preventDefault();
+      lastItem.focus();
+    } else if (!event.shiftKey && document.activeElement === lastItem) {
+      event.preventDefault();
+      firstItem.focus();
+    }
+  }
+
   return (
     <div
       className={`app-shell${sidebarOpen ? " sidebar-open" : " sidebar-collapsed"}`}
@@ -82,7 +131,16 @@ export default function MainLayout() {
           onClick={() => setSidebarOpen(false)}
         />
       )}
-      <aside className="app-sidebar" id="app-sidebar">
+      <aside
+        ref={sidebarRef}
+        className="app-sidebar"
+        id="app-sidebar"
+        role={isMobile ? "dialog" : undefined}
+        aria-label={isMobile ? "Site navigation" : undefined}
+        aria-modal={isMobile && sidebarOpen ? true : undefined}
+        tabIndex={isMobile && sidebarOpen ? -1 : undefined}
+        onKeyDown={containSidebarFocus}
+      >
         <Link className="app-sidebar-brand" to="/">
           <span className="app-sidebar-brand-mark" aria-hidden="true">
             C
@@ -198,9 +256,14 @@ export default function MainLayout() {
         )}
       </aside>
 
-      <div className="app-main">
+      <div
+        className="app-main"
+        inert={isMobile && sidebarOpen}
+        aria-hidden={isMobile && sidebarOpen ? true : undefined}
+      >
         <header className="app-topbar">
           <button
+            ref={menuToggleRef}
             className="app-menu-toggle"
             type="button"
             aria-label={sidebarOpen ? "Close navigation" : "Open navigation"}
