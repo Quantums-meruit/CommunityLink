@@ -353,7 +353,6 @@ router.patch(
       name: 1,
       bio: 1,
       location: 1,
-      avatar: 1,
     };
 
     const update = {};
