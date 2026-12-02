@@ -205,7 +205,7 @@ router.post(
   "/auth/register",
   authLimit,
   asyncRoute(async (req, res) => {
-    const { name, email, password } = req.body;
+    const { name, email, password } = req.body ?? {};
     const normalizedEmail =
       typeof email === "string" ? email.trim().toLowerCase() : "";
 
