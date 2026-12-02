@@ -5,6 +5,7 @@ import api from "../services/api";
 import ResourceList from "../components/common/ResourceList";
 import ResourceForm from "../components/forms/ResourceForm";
 import { ErrorMessage, Loading } from "../components/common/Feedback";
+import "./AdminDashboard.css";
 
 // This module centralizes the generic CRUD/list patterns for the app's content
 // types. Each exported page component provides a resource-specific configuration,
@@ -513,13 +514,16 @@ export function Notifications() {
 
 export function AdminDashboard() {
   const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [lastUpdated, setLastUpdated] = useState(null);
 
   useEffect(() => {
     let isCurrentRequest = true;
 
     async function loadStats() {
+      setLoading(true);
       setError("");
 
       try {
@@ -527,66 +531,170 @@ export function AdminDashboard() {
 
         if (isCurrentRequest) {
           setStats(unwrapData(response));
+          setLastUpdated(new Date());
         }
       } catch (requestError) {
         if (isCurrentRequest) {
           setError(requestError.message);
+        }
+      } finally {
+        if (isCurrentRequest) {
+          setLoading(false);
         }
       }
     }
 
     loadStats();
 
-    // Ignore this request if the administrator leaves the page before it finishes.
+    // Ignore this request if the administrator leaves before it finishes.
     return () => {
       isCurrentRequest = false;
     };
   }, [refreshKey]);
 
   const dashboardStats = [
-    { key: "users", label: "Registered users" },
-    { key: "communities", label: "Active communities" },
-    { key: "posts", label: "Published posts" },
-    { key: "openReports", label: "Open reports" },
-    { key: "pendingBusinesses", label: "Pending businesses" },
+    {
+      key: "users",
+      label: "Registered users",
+      detail: "Registered accounts",
+      icon: "US",
+    },
+    {
+      key: "communities",
+      label: "Communities",
+      detail: "Currently active",
+      icon: "CO",
+    },
+    {
+      key: "posts",
+      label: "Published posts",
+      detail: "Visible to members",
+      icon: "PO",
+    },
+    {
+      key: "openReports",
+      label: "Open reports",
+      detail: "Waiting for review",
+      icon: "RP",
+      attention: true,
+    },
+    {
+      key: "pendingBusinesses",
+      label: "Pending businesses",
+      detail: "Awaiting review",
+      icon: "BU",
+    },
   ];
 
   return (
-    <section>
-      <div className="page-heading">
+    <section
+      className="admin-dashboard"
+      aria-labelledby="admin-dashboard-title"
+    >
+      <header className="admin-dashboard-header">
         <div>
-          <p className="eyebrow">ADMINISTRATION</p>
-          <h1>Admin dashboard</h1>
-          <p>Review key activity across the CommunityLink platform.</p>
+          <p className="admin-dashboard-kicker">COMMUNITYLINK | ADMINISTRATION</p>
+          <h1 id="admin-dashboard-title">Platform overview</h1>
+          <p>Here is a clear snapshot of what is happening across your community.</p>
         </div>
-        <Link className="button button-primary" to="/admin/reports">
-          Review reports
-        </Link>
-      </div>
-
-      {error && (
-        <>
-          <ErrorMessage>{error}</ErrorMessage>
+        <div className="admin-dashboard-header-actions">
+          {lastUpdated && (
+            <span className="admin-dashboard-updated">
+              Updated{" "}
+              {lastUpdated.toLocaleTimeString([], {
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </span>
+          )}
           <button
-            className="button button-outline"
+            className="button button-quiet admin-dashboard-refresh"
             type="button"
+            disabled={loading}
+            onClick={() => setRefreshKey((key) => key + 1)}
+          >
+            {loading ? "Updating..." : "Refresh"}
+          </button>
+        </div>
+      </header>
+
+      <ErrorMessage>{error}</ErrorMessage>
+
+      {!stats && loading ? (
+        <Loading />
+      ) : stats ? (
+        <>
+          <div
+            className="admin-stat-grid"
+            aria-label="Platform statistics"
+            aria-live="polite"
+          >
+            {dashboardStats.map(({ key, label, detail, icon, attention }) => (
+              <article
+                className={`admin-stat-card${attention ? " admin-stat-card-attention" : ""}`}
+                key={key}
+              >
+                <div className="admin-stat-card-top">
+                  <span className="admin-stat-icon" aria-hidden="true">
+                    {icon}
+                  </span>
+                  {attention && Number(stats[key]) > 0 && (
+                    <span className="admin-stat-status">Needs attention</span>
+                  )}
+                </div>
+                <p className="admin-stat-label">{label}</p>
+                <p className="admin-stat-value">
+                  {typeof stats[key] === "number"
+                    ? new Intl.NumberFormat().format(stats[key])
+                    : stats[key] ?? "—"}
+                </p>
+                <p className="admin-stat-detail">{detail}</p>
+              </article>
+            ))}
+          </div>
+
+          <section
+            className="admin-dashboard-actions"
+            aria-labelledby="admin-actions-title"
+          >
+            <div className="admin-dashboard-section-heading">
+              <div>
+                <p className="admin-dashboard-kicker">QUICK ACTIONS</p>
+                <h2 id="admin-actions-title">Keep things moving</h2>
+              </div>
+              <p>Go straight to the tasks that need your attention.</p>
+            </div>
+            <div className="admin-action-grid">
+              <Link className="admin-action-card" to="/admin/reports">
+                <span className="admin-action-icon" aria-hidden="true">
+                  R
+                </span>
+                <span className="admin-action-copy">
+                  <strong>Review reports</strong>
+                  <span>
+                    {stats.openReports === 1
+                      ? "1 report is waiting for review"
+                      : `${stats.openReports ?? 0} reports are waiting for review`}
+                  </span>
+                </span>
+                <span className="admin-action-arrow" aria-hidden="true">
+                  &gt;
+                </span>
+              </Link>
+            </div>
+          </section>
+        </>
+      ) : (
+        <div className="admin-dashboard-error">
+          <p>We could not load the platform overview.</p>
+          <button
+            className="button button-primary"
+            type="button"
+            disabled={loading}
             onClick={() => setRefreshKey((key) => key + 1)}
           >
             Try again
           </button>
-        </>
-      )}
-
-      {!error && !stats && <Loading />}
-
-      {stats && (
-        <div className="card-grid" aria-label="Platform statistics">
-          {dashboardStats.map(({ key, label }) => (
-            <article className="resource-card" key={key}>
-              <p className="card-meta">{label}</p>
-              <h2>{stats[key] ?? "—"}</h2>
-            </article>
-          ))}
         </div>
       )}
     </section>
