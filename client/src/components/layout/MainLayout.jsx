@@ -12,7 +12,6 @@ export default function MainLayout() {
   async function signOut() {
     setSigningOut(true);
     setSignOutError("");
-
     try {
       await logout();
       navigate("/");
@@ -39,12 +38,8 @@ export default function MainLayout() {
       </a>
       <aside className="app-sidebar">
         <Link className="app-sidebar-brand" to="/">
-          <span className="app-sidebar-brand-mark" aria-hidden="true">
-            C
-          </span>
-          <span>
-            Community<strong>Link</strong>
-          </span>
+          <span className="app-sidebar-brand-mark" aria-hidden="true">C</span>
+          <span>Community<strong>Link</strong></span>
         </Link>
 
         <div className="app-sidebar-group">
@@ -70,9 +65,7 @@ export default function MainLayout() {
 
         <div className="app-sidebar-group app-sidebar-communities">
           <p className="app-sidebar-label">Your communities</p>
-          <p className="app-sidebar-note">
-            Your joined communities will appear here.
-          </p>
+          <p className="app-sidebar-note">Your joined communities will appear here.</p>
           <Link className="app-sidebar-text-link" to="/communities">
             Discover communities
           </Link>
@@ -80,24 +73,16 @@ export default function MainLayout() {
 
         {loading ? (
           <div className="app-sidebar-auth app-sidebar-auth-loading" aria-live="polite">
-            Checking your account…
+            Checking your account...
           </div>
         ) : user ? (
           <>
             <nav className="app-sidebar-account" aria-label="Your account">
-              <NavLink to="/profile" className="app-sidebar-account-link">
-                Profile
-              </NavLink>
-              <NavLink to="/applications" className="app-sidebar-account-link">
-                Applications
-              </NavLink>
-              <NavLink to="/notifications" className="app-sidebar-account-link">
-                Notifications
-              </NavLink>
+              <NavLink to="/profile" className="app-sidebar-account-link">Profile</NavLink>
+              <NavLink to="/applications" className="app-sidebar-account-link">Applications</NavLink>
+              <NavLink to="/notifications" className="app-sidebar-account-link">Notifications</NavLink>
               {user.globalRole === "admin" && (
-                <NavLink to="/admin" className="app-sidebar-account-link">
-                  Admin
-                </NavLink>
+                <NavLink to="/admin" className="app-sidebar-account-link">Admin</NavLink>
               )}
             </nav>
             <div className="app-sidebar-user">
@@ -106,13 +91,7 @@ export default function MainLayout() {
                   {user.avatar ? (
                     <img src={user.avatar} alt="" />
                   ) : (
-                    user.name
-                      ?.trim()
-                      .split(/\s+/)
-                      .slice(0, 2)
-                      .map((part) => part[0])
-                      .join("")
-                      .toUpperCase()
+                    user.name?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()
                   )}
                 </span>
                 <span className="app-sidebar-profile-copy">
@@ -120,26 +99,17 @@ export default function MainLayout() {
                   <span>{user.bio || "Your member profile"}</span>
                 </span>
               </Link>
-              <button
-                className="app-sidebar-signout"
-                type="button"
-                onClick={signOut}
-                disabled={signingOut}
-              >
-                {signingOut ? "Signing out…" : "Sign out"}
+              <button className="app-sidebar-signout" type="button" onClick={signOut} disabled={signingOut}>
+                {signingOut ? "Signing out..." : "Sign out"}
               </button>
               {signOutError && (
-                <p className="app-sidebar-auth-error" role="alert">
-                  {signOutError}
-                </p>
+                <p className="app-sidebar-auth-error" role="alert">{signOutError}</p>
               )}
             </div>
           </>
         ) : (
           <div className="app-sidebar-auth">
-            <Link className="app-sidebar-signin" to="/login">
-              Sign in
-            </Link>
+            <Link className="app-sidebar-signin" to="/login">Sign in</Link>
             <Link className="button button-primary app-sidebar-register" to="/register">
               Create account
             </Link>
@@ -147,9 +117,7 @@ export default function MainLayout() {
         )}
 
         {!user && !loading && (
-          <p className="app-sidebar-tagline">
-            Find your people. Share what matters.
-          </p>
+          <p className="app-sidebar-tagline">Find your people. Share what matters.</p>
         )}
       </aside>
 
