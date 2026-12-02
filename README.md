@@ -2,6 +2,9 @@
 
 CommunityLink is a multi-community web platform for discovering communities, publishing posts and comments, organizing events, finding businesses and opportunities, and managing reports.
 
+The interface includes a keyboard-accessible light/dark theme toggle. First use
+follows the operating system preference; a selected theme is saved in the browser.
+
 ## Technology
 - Frontend: React 19, Vite, React Router, Axios and responsive CSS
 - Backend: Node.js, Express, Mongoose

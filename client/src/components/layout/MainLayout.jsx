@@ -9,6 +9,8 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import PageMetadata from "../common/PageMetadata";
 
+const THEME_STORAGE_KEY = "communitylink-theme";
+
 export default function MainLayout() {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
@@ -21,9 +23,25 @@ export default function MainLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(
     () => !window.matchMedia("(max-width: 650px)").matches,
   );
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (savedTheme === "light" || savedTheme === "dark") {
+      return savedTheme;
+    }
+
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  });
   const sidebarRef = useRef(null);
   const menuToggleRef = useRef(null);
   const wasSidebarOpen = useRef(sidebarOpen);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  }, [theme]);
 
   useEffect(() => {
     const mobileQuery = window.matchMedia("(max-width: 650px)");
@@ -276,6 +294,21 @@ export default function MainLayout() {
           <Link className="app-topbar-brand" to="/">
             Community<strong>Link</strong>
           </Link>
+          <button
+            className="theme-toggle"
+            type="button"
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            aria-pressed={theme === "dark"}
+            title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            onClick={() =>
+              setTheme((currentTheme) =>
+                currentTheme === "dark" ? "light" : "dark",
+              )
+            }
+          >
+            <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
+            <span>{theme === "dark" ? "Light theme" : "Dark theme"}</span>
+          </button>
         </header>
         <main
           className="main-content"
