@@ -348,19 +348,43 @@ router.patch(
   "/users/me",
   protect,
   asyncRoute(async (req, res) => {
-    // Only these fields are permitted through this profile update endpoint.
-    const allowed = {
-      name: 1,
-      bio: 1,
-      location: 1,
-    };
+    if (
+      !req.body ||
+      typeof req.body !== "object" ||
+      Array.isArray(req.body)
+    ) {
+      return fail(res, 400, "A profile update object is required.");
+    }
 
     const update = {};
+    const { name, bio, location } = req.body;
 
-    for (const key of Object.keys(allowed)) {
-      if (req.body[key] !== undefined) {
-        update[key] = req.body[key];
+    if (name !== undefined) {
+      if (typeof name !== "string" || !name.trim() || name.trim().length > 80) {
+        return fail(res, 400, "Name must be between 1 and 80 characters.");
       }
+
+      update.name = name.trim();
+    }
+
+    if (bio !== undefined) {
+      if (typeof bio !== "string" || bio.length > 500) {
+        return fail(res, 400, "Bio must be a string of at most 500 characters.");
+      }
+
+      update.bio = bio;
+    }
+
+    if (location !== undefined) {
+      if (typeof location !== "string") {
+        return fail(res, 400, "Location must be a string.");
+      }
+
+      update.location = location;
+    }
+
+    if (!Object.keys(update).length) {
+      return fail(res, 400, "At least one valid profile field is required.");
     }
 
     const user = await User.findByIdAndUpdate(
