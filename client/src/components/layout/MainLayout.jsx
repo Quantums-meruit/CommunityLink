@@ -1,13 +1,48 @@
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import PageMetadata from "../common/PageMetadata";
 
 export default function MainLayout() {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [signOutError, setSignOutError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(
+    () => !window.matchMedia("(max-width: 650px)").matches,
+  );
+
+  useEffect(() => {
+    const mobileQuery = window.matchMedia("(max-width: 650px)");
+    const syncSidebar = () => setSidebarOpen(!mobileQuery.matches);
+
+    mobileQuery.addEventListener("change", syncSidebar);
+    return () => mobileQuery.removeEventListener("change", syncSidebar);
+  }, []);
+
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 650px)").matches) {
+      setSidebarOpen(false);
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    function closeSidebarOnEscape(event) {
+      if (event.key === "Escape") {
+        setSidebarOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", closeSidebarOnEscape);
+    return () => window.removeEventListener("keydown", closeSidebarOnEscape);
+  }, []);
 
   async function signOut() {
     setSigningOut(true);
@@ -32,12 +67,22 @@ export default function MainLayout() {
   ];
 
   return (
-    <div className="app-shell">
+    <div
+      className={`app-shell${sidebarOpen ? " sidebar-open" : " sidebar-collapsed"}`}
+    >
       <PageMetadata />
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <aside className="app-sidebar">
+      {sidebarOpen && (
+        <button
+          className="app-sidebar-backdrop"
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+      <aside className="app-sidebar" id="app-sidebar">
         <Link className="app-sidebar-brand" to="/">
           <span className="app-sidebar-brand-mark" aria-hidden="true">
             C
@@ -154,6 +199,25 @@ export default function MainLayout() {
       </aside>
 
       <div className="app-main">
+        <header className="app-topbar">
+          <button
+            className="app-menu-toggle"
+            type="button"
+            aria-label={sidebarOpen ? "Close navigation" : "Open navigation"}
+            aria-controls="app-sidebar"
+            aria-expanded={sidebarOpen}
+            onClick={() => setSidebarOpen((open) => !open)}
+          >
+            <span className="app-menu-toggle-icon" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+          </button>
+          <Link className="app-topbar-brand" to="/">
+            Community<strong>Link</strong>
+          </Link>
+        </header>
         <main className="main-content" id="main-content">
           <Outlet />
         </main>

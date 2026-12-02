@@ -67,6 +67,14 @@ select:focus-visible {
   color: var(--ink);
 }
 
+.app-shell.sidebar-collapsed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app-shell.sidebar-collapsed .app-sidebar {
+  display: none;
+}
+
 .app-sidebar {
   position: sticky;
   top: 0;
@@ -80,6 +88,72 @@ select:focus-visible {
   padding: 18px 12px 14px;
   border-right: 1px solid #e1e6f0;
   background: #f4f6fb;
+}
+
+.app-sidebar-backdrop {
+  display: none;
+}
+
+.app-topbar {
+  position: sticky;
+  z-index: 25;
+  top: 0;
+  display: flex;
+  height: 64px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 14px;
+  padding: 0 24px;
+  border-bottom: 1px solid #e1e6f0;
+  background: #ffffffed;
+  backdrop-filter: blur(14px);
+}
+
+.app-menu-toggle {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #dfe5f0;
+  border-radius: 12px;
+  background: #fff;
+  color: #435879;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.app-menu-toggle:hover {
+  border-color: #c8c6f2;
+  background: #f6f5ff;
+}
+
+.app-menu-toggle-icon {
+  display: grid;
+  width: 17px;
+  gap: 4px;
+}
+
+.app-menu-toggle-icon span {
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.app-topbar-brand {
+  display: none;
+  color: #19345a;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.3px;
+}
+
+.app-topbar-brand strong {
+  color: var(--accent);
+}
+
+.app-shell.sidebar-collapsed .app-topbar-brand {
+  display: inline;
 }
 
 .app-sidebar-brand {
@@ -1046,86 +1120,92 @@ select:focus-visible {
     flex-direction: column;
   }
 
-  .app-sidebar {
-    position: relative;
-    width: 100%;
-    height: auto;
+  .app-topbar {
+    height: 62px;
     gap: 12px;
-    overflow: visible;
-    padding: 12px 15px;
-    border-right: 0;
-    border-bottom: 1px solid #e1e6f0;
+    padding: 0 15px;
+  }
+
+  .app-topbar-brand {
+    display: inline;
+  }
+
+  .app-sidebar-backdrop {
+    position: fixed;
+    z-index: 30;
+    inset: 62px 0 0;
+    display: none;
+    border: 0;
+    background: #172b5066;
+  }
+
+  .app-shell.sidebar-open .app-sidebar-backdrop {
+    display: block;
+  }
+
+  .app-sidebar {
+    position: fixed;
+    z-index: 40;
+    top: 74px;
+    left: 12px;
+    display: none;
+    width: min(320px, calc(100vw - 24px));
+    height: calc(100dvh - 86px);
+    gap: 20px;
+    overflow-y: auto;
+    padding: 18px 14px;
+    border: 1px solid #e1e6f0;
+    border-radius: 18px;
+    background: #f8f9fd;
+    box-shadow: 0 20px 60px #172b5033;
+  }
+
+  .app-shell.sidebar-open .app-sidebar {
+    display: flex;
   }
 
   .app-sidebar-brand {
-    margin-bottom: 0;
-  }
-
-  .app-sidebar-group {
-    min-width: 0;
-  }
-
-  .app-sidebar-label {
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
 
   .app-sidebar-nav {
-    display: flex;
-    overflow-x: auto;
+    display: grid;
+    overflow: visible;
     gap: 5px;
-    padding-bottom: 2px;
   }
 
   .app-sidebar-link {
-    min-height: 36px;
-    flex: 0 0 auto;
-    padding: 8px 10px;
-    font-size: 12px;
-  }
-
-  .app-sidebar-communities,
-  .app-sidebar-profile,
-  .app-sidebar-tagline {
-    display: none;
+    min-height: 40px;
+    padding: 9px 11px;
+    font-size: 13px;
   }
 
   .app-sidebar-account {
-    display: flex;
-    overflow-x: auto;
-    gap: 4px;
-    padding-top: 8px;
+    display: grid;
+    overflow: visible;
+    gap: 3px;
+    padding-top: 15px;
   }
 
   .app-sidebar-account-link {
-    min-height: 32px;
-    flex: 0 0 auto;
-    padding: 6px 9px;
+    min-height: 36px;
+    padding: 8px 11px;
   }
 
   .app-sidebar-auth {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    padding-top: 8px;
+    display: grid;
+    gap: 9px;
+    padding-top: 15px;
   }
 
   .app-sidebar-user {
-    display: flex;
-    align-items: center;
-    margin-top: 0;
+    display: grid;
+    gap: 7px;
+    margin-top: auto;
   }
 
   .app-sidebar-auth .button {
-    min-height: 36px;
-    padding: 8px 12px;
-    font-size: 11px;
-  }
-
-  .app-sidebar-signout {
-    width: auto;
-    min-height: 36px;
-    margin-left: auto;
-    white-space: nowrap;
+    min-height: 42px;
   }
 
   .main-content {
