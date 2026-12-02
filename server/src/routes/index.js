@@ -9,7 +9,7 @@ import { Readable } from "node:stream";
 import cloudinary, { isCloudinaryConfigured } from "../config/cloudinary.js";
 
 // Multer validates incoming image files and temporarily holds them in memory.
-import { uploadProfileImage } from "../middleware/uploadMiddleware.js";
+import { uploadProfileImage, hasValidImageSignature } from "../middleware/uploadMiddleware.js";
 
 // Database models used by the API routes.
 import User from "../models/User.js";
@@ -392,6 +392,11 @@ router.post(
     // Reject requests that do not contain the expected image file.
     if (!req.file) {
       return fail(res, 400, "Please select an image to upload.");
+    }
+
+    // Do not trust the multipart MIME type without checking the file bytes.
+    if (!hasValidImageSignature(req.file.buffer, req.file.mimetype)) {
+      return fail(res, 400, "The uploaded file does not match a supported image format.");
     }
 
     // Check configuration only when a profile image upload is requested.
