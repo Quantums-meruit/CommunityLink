@@ -1,6 +1,6 @@
-
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -17,21 +17,33 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [sessionError, setSessionError] = useState("");
+
+  const restoreSession = useCallback(async () => {
+    setLoading(true);
+    setSessionError("");
+
+    try {
+      const response = await api.get("/auth/me");
+      setUser(response.data.data.user);
+    } catch (error) {
+      setUser(null);
+      setSessionError(error.message || "Unable to check your session.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    // Restore the current session on page load by asking the backend who the
-    // authenticated user is. A 401 means there is no active cookie/session.
-    api
-      .get("/auth/me")
-      .then((response) => setUser(response.data.data.user))
-      .catch(() => setUser(null))
-      .finally(() => setLoading(false));
-  }, []);
+    restoreSession();
+  }, [restoreSession]);
 
   const value = useMemo(
     () => ({
       user,
       loading,
+      sessionError,
+      restoreSession,
 
       async login(credentials) {
         // Sign in, then store the returned user object in shared app state so
@@ -56,7 +68,7 @@ export function AuthProvider({ children }) {
         setUser(null);
       },
     }),
-    [user, loading]
+    [user, loading, sessionError, restoreSession]
   );
 
   return (
