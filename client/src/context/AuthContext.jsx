@@ -50,6 +50,7 @@ export function AuthProvider({ children }) {
         // protected routes can immediately re-render for the logged-in user.
         const response = await api.post("/auth/login", credentials);
         setUser(response.data.data.user);
+        setSessionError("");
         return response.data.data.user;
       },
 
