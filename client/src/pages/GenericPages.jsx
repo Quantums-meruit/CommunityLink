@@ -1,4 +1,4 @@
-﻿import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useEffect, useState } from "react";
 import api from "../services/api";
@@ -173,10 +173,13 @@ export function CreateOpportunity() {
 function Detail({ resource, endpoint }) {
   const { id } = useParams();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [item, setItem] = useState(null);
   const [membership, setMembership] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [actionError, setActionError] = useState("");
+  const [busyAction, setBusyAction] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -216,6 +219,65 @@ function Detail({ resource, endpoint }) {
     return <ErrorMessage>Unable to load this item.</ErrorMessage>;
   }
 
+  const isAdmin = user?.globalRole === "admin";
+  const isCommunityManager =
+    isAdmin || ["owner", "moderator"].includes(membership?.role);
+  const canArchiveCommunity =
+    resource === "community" &&
+    (isAdmin || membership?.role === "owner") &&
+    item.status === "active";
+  const eventCreatorId =
+    typeof item.createdBy === "object" ? item.createdBy?._id : item.createdBy;
+  const canCancelEvent =
+    resource === "event" &&
+    item.status === "upcoming" &&
+    (isAdmin ||
+      eventCreatorId === user?.id ||
+      eventCreatorId === user?._id ||
+      isCommunityManager);
+
+  async function archiveCommunity() {
+    if (
+      !window.confirm(
+        "Archive this community? It will no longer be visible to members. A platform administrator can restore it later.",
+      )
+    ) {
+      return;
+    }
+
+    setBusyAction(true);
+    setActionError("");
+    try {
+      await api.delete(`/communities/${id}`);
+      navigate("/communities");
+    } catch (requestError) {
+      setActionError(requestError.message);
+    } finally {
+      setBusyAction(false);
+    }
+  }
+
+  async function cancelEvent() {
+    if (
+      !window.confirm(
+        "Cancel this event? It will be removed from upcoming events.",
+      )
+    ) {
+      return;
+    }
+
+    setBusyAction(true);
+    setActionError("");
+    try {
+      await api.delete(`/events/${id}`);
+      navigate("/events");
+    } catch (requestError) {
+      setActionError(requestError.message);
+    } finally {
+      setBusyAction(false);
+    }
+  }
+
   return (
     <>
       <article className="detail-panel">
@@ -237,30 +299,189 @@ function Detail({ resource, endpoint }) {
             targetLabel="community"
           />
         )}
+        {canArchiveCommunity && (
+          <div className="detail-action">
+            <button
+              className="button button-quiet"
+              type="button"
+              disabled={busyAction}
+              onClick={archiveCommunity}
+            >
+              {busyAction ? "Archiving…" : "Archive community"}
+            </button>
+          </div>
+        )}
+        {canCancelEvent && (
+          <div className="detail-action">
+            <button
+              className="button button-quiet"
+              type="button"
+              disabled={busyAction}
+              onClick={cancelEvent}
+            >
+              {busyAction ? "Cancelling…" : "Cancel event"}
+            </button>
+          </div>
+        )}
+        <ErrorMessage>{actionError}</ErrorMessage>
       </article>
 
       {resource === "community" && (
-        <CommunityFeed
-          id={id}
-          canModerate={
-            user?.globalRole === "admin" ||
-            ["owner", "moderator"].includes(membership?.role)
-          }
-        />
+        <>
+          <CommunityChannels id={id} canManage={isCommunityManager} />
+          <CommunityFeed
+            id={id}
+            canModerate={isCommunityManager}
+            canPublish={isAdmin || membership?.status === "active"}
+          />
+        </>
       )}
     </>
   );
 }
 
-function CommunityFeed({ id, canModerate }) {
+function CommunityChannels({ id, canManage }) {
+  const { user } = useAuth();
+  const [channels, setChannels] = useState([]);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function refresh() {
+    try {
+      const response = await api.get(`/communities/${id}/channels`);
+      const payload = unwrapData(response);
+      setChannels(Array.isArray(payload.items) ? payload.items : []);
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
+
+  useEffect(() => {
+    refresh();
+  }, [id]);
+
+  async function createChannel(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+
+    try {
+      await api.post(`/communities/${id}/channels`, { name, description });
+      setName("");
+      setDescription("");
+      await refresh();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function archiveChannel(channel) {
+    if (!window.confirm(`Archive the “${channel.name}” channel?`)) {
+      return;
+    }
+
+    setError("");
+    try {
+      await api.delete(`/channels/${channel._id}`);
+      await refresh();
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
+
+  return (
+    <section className="feed-section channel-section">
+      <div className="channel-section-heading">
+        <div>
+          <h2>Channels</h2>
+          <p>Topic-based discussions for this community.</p>
+        </div>
+      </div>
+
+      <ErrorMessage>{error}</ErrorMessage>
+
+      {canManage && user && (
+        <form className="post-composer channel-composer" onSubmit={createChannel}>
+          <label className="field">
+            Channel name
+            <input
+              required
+              maxLength={80}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="e.g. Community announcements"
+            />
+          </label>
+          <label className="field">
+            What is this channel for?
+            <textarea
+              required
+              maxLength={500}
+              rows="3"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="Describe the topic and what members should post here."
+            />
+          </label>
+          <button className="button button-primary" disabled={busy}>
+            {busy ? "Creating…" : "Create channel"}
+          </button>
+        </form>
+      )}
+
+      {channels.length ? (
+        <div className="channel-list">
+          {channels.map((channel) => (
+            <article className="resource-browser-row" key={channel._id}>
+              <Link to={`/channels/${channel._id}`}>
+                <strong>{channel.name}</strong>
+                <span className="resource-browser-row-summary">
+                  {channel.description}
+                </span>
+                <span className="resource-browser-row-foot">
+                  Open channel
+                </span>
+              </Link>
+              {canManage && (
+                <button
+                  className="button button-quiet"
+                  type="button"
+                  onClick={() => archiveChannel(channel)}
+                >
+                  Archive channel
+                </button>
+              )}
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p>No channels yet.</p>
+      )}
+    </section>
+  );
+}
+
+function CommunityFeed({
+  id,
+  canModerate,
+  canPublish = false,
+  channelId = "",
+}) {
   const { user } = useAuth();
   const [posts, setPosts] = useState([]);
   const [content, setContent] = useState("");
   const [error, setError] = useState("");
+  const postsEndpoint = channelId
+    ? `/channels/${channelId}/posts`
+    : `/communities/${id}/posts`;
 
   async function refresh() {
     try {
-      const response = await api.get(`/communities/${id}/posts`);
+      const response = await api.get(postsEndpoint);
       const payload = unwrapData(response);
       setPosts(Array.isArray(payload.items) ? payload.items : []);
     } catch (e) {
@@ -270,13 +491,13 @@ function CommunityFeed({ id, canModerate }) {
 
   useEffect(() => {
     refresh();
-  }, [id]);
+  }, [id, channelId]);
 
   async function publish(e) {
     e.preventDefault();
 
     try {
-      await api.post(`/communities/${id}/posts`, { content });
+      await api.post(postsEndpoint, { content });
       setContent("");
       refresh();
     } catch (e) {
@@ -286,9 +507,9 @@ function CommunityFeed({ id, canModerate }) {
 
   return (
     <section className="feed-section">
-      <h2>Community feed</h2>
+      <h2>{channelId ? "Channel discussion" : "Community feed"}</h2>
 
-      {user ? (
+      {user && canPublish ? (
         <form onSubmit={publish} className="post-composer">
           <textarea
             rows="3"
@@ -299,10 +520,12 @@ function CommunityFeed({ id, canModerate }) {
           />
           <button className="button button-primary">Publish post</button>
         </form>
-      ) : (
+      ) : !user ? (
         <p>
           <Link to="/login">Sign in</Link> to publish posts and comments.
         </p>
+      ) : (
+        <p>Join this community to publish posts and comments.</p>
       )}
 
       <ErrorMessage>{error}</ErrorMessage>
@@ -312,6 +535,7 @@ function CommunityFeed({ id, canModerate }) {
           key={post._id}
           post={post}
           canModerate={canModerate}
+          canComment={channelId ? canPublish : Boolean(user)}
           onRemoved={refresh}
         />
       ))}
@@ -319,7 +543,7 @@ function CommunityFeed({ id, canModerate }) {
   );
 }
 
-function PostItem({ post, canModerate, onRemoved }) {
+function PostItem({ post, canModerate, canComment, onRemoved }) {
   const { user } = useAuth();
   const [comments, setComments] = useState([]);
   const [draft, setDraft] = useState("");
@@ -400,7 +624,7 @@ function PostItem({ post, canModerate, onRemoved }) {
         />
       )}
 
-      {user && (
+      {user && canComment && (
         <form onSubmit={comment} className="comment-form">
           <input
             required
@@ -410,6 +634,9 @@ function PostItem({ post, canModerate, onRemoved }) {
           />
           <button className="button button-dark">Comment</button>
         </form>
+      )}
+      {user && !canComment && (
+        <p>Join this community to comment in this channel.</p>
       )}
 
       {message && <p>{message}</p>}
@@ -527,6 +754,101 @@ export function CommunityDetail() {
       selectedId={id}
       detail={<Detail resource="community" endpoint="/communities" />}
     />
+  );
+}
+
+export function ChannelDetail() {
+  const { id } = useParams();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [channel, setChannel] = useState(null);
+  const [membership, setMembership] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadChannel() {
+      try {
+        const response = await api.get(`/channels/${id}`);
+        const payload = unwrapData(response);
+        if (active) {
+          setChannel(payload.channel || null);
+          setMembership(payload.membership || null);
+        }
+      } catch (requestError) {
+        if (active) {
+          setError(requestError.message);
+        }
+      }
+    }
+
+    loadChannel();
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  if (error) {
+    return <ErrorMessage>{error}</ErrorMessage>;
+  }
+  if (!channel) {
+    return <Loading />;
+  }
+
+  const community = channel.community;
+  const canManage =
+    user?.globalRole === "admin" ||
+    ["owner", "moderator"].includes(membership?.role);
+
+  async function archiveChannel() {
+    if (!window.confirm(`Archive the “${channel.name}” channel?`)) {
+      return;
+    }
+
+    try {
+      await api.delete(`/channels/${id}`);
+      navigate(`/communities/${community._id}`);
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
+
+  return (
+    <>
+      <article className="detail-panel">
+        <Link to={`/communities/${community._id}`}>
+          ← Back to {community.name}
+        </Link>
+        <p className="eyebrow">COMMUNITYLINK / CHANNEL</p>
+        <h1>{channel.name}</h1>
+        <p className="detail-description">{channel.description}</p>
+        {user && (
+          <ReportContent
+            targetType="channel"
+            targetId={channel._id}
+            targetLabel="channel"
+          />
+        )}
+        {canManage && (
+          <button
+            className="button button-quiet"
+            type="button"
+            onClick={archiveChannel}
+          >
+            Archive channel
+          </button>
+        )}
+      </article>
+      <CommunityFeed
+        id={community._id}
+        channelId={channel._id}
+        canModerate={canManage}
+        canPublish={
+          user?.globalRole === "admin" || membership?.status === "active"
+        }
+      />
+    </>
   );
 }
 

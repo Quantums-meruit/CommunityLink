@@ -608,6 +608,71 @@ select:focus-visible {
   margin: 0;
 }
 
+.channel-section {
+  padding: 20px;
+  border: 1px solid #e2e7f0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 6px 18px #2637520a;
+}
+
+.channel-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.channel-section-heading h2 {
+  margin-bottom: 6px;
+}
+
+.channel-section-heading p {
+  margin-bottom: 0;
+  color: #526580;
+  font-size: 13px;
+}
+
+.channel-composer {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.channel-composer .field {
+  margin: 8px 0;
+}
+
+.channel-list {
+  display: grid;
+  gap: 10px;
+}
+
+.channel-list .resource-browser-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.channel-list .resource-browser-row > a {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+
+.channel-list .button-quiet {
+  color: #7d3b3b;
+}
+
+.detail-action {
+  margin-top: 16px;
+}
+
+.detail-action .button-quiet {
+  border: 1px solid #e4d7d7;
+  color: #843e3e;
+}
+
 .resource-browser-placeholder {
   display: grid;
   min-height: 360px;

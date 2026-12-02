@@ -36,11 +36,28 @@ can restore a community using its status endpoint. A report about a user is
 review-only; resolving it does not suspend that account. Use the separate
 account-status endpoint if an account action is needed.
 
-Authenticated members can report communities, posts and comments through
+Authenticated members can report communities, channels, posts and comments through
 `POST /reports` with `targetType`, `targetId`, `reason`, and optional `details`.
 Community owners and moderators can manage member roles and remove posts or
 comments using the community, post, and comment endpoints; platform admin
 authorization remains enforced server-side.
+
+Community owners and moderators can archive communities and manage channels.
+Channels use moderated posts and comments and do not provide real-time chat.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /communities/:id/channels` | List active channels in a visible community. |
+| `POST /communities/:id/channels` | Create a channel with `{ "name", "description" }`; requires community manager access. |
+| `GET /channels/:id` | View a channel and its community. |
+| `DELETE /channels/:id` | Archive a channel; requires community manager access. |
+| `GET /channels/:id/posts` | List published channel posts. |
+| `POST /channels/:id/posts` | Publish a post; requires active community membership. |
+
+Community owners or administrators can archive communities with
+`DELETE /communities/:id`. Event creators, community managers, or administrators
+can cancel events with `DELETE /events/:id`. These actions change status rather
+than permanently deleting records.
 
 The public `/community-guidelines` page explains the product's current manual
 reporting and moderation approach. It is not a legal Terms of Service or

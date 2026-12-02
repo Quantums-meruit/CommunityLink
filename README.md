@@ -59,7 +59,7 @@ Administration work is being delivered in separate stages:
 - Dashboard: implemented in [PR #13](https://github.com/Quantums-meruit/CommunityLink/pull/13).
 - Report review queue: implemented in [PR #14](https://github.com/Quantums-meruit/CommunityLink/pull/14).
 - User account management: implemented on the current admin feature branch.
-- Safety foundation: members can report communities, posts and comments; community owners/moderators can remove posts and comments; platform admins can suspend or reactivate communities.
+- Safety foundation: members can report communities, channels, posts and comments; community owners/moderators can archive communities and channels and remove posts and comments; platform admins can suspend or reactivate communities and moderate channel reports.
 - A draft Community Guidelines page is available at `/community-guidelines`. It is not a legal Terms of Service or Privacy Policy and requires qualified legal review before launch.
 - Paid membership tiers are not part of this product.
 

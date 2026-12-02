@@ -14,6 +14,7 @@ import { uploadProfileImage } from "../middleware/uploadMiddleware.js";
 // Database models used by the API routes.
 import User from "../models/User.js";
 import Community from "../models/Community.js";
+import Channel from "../models/Channel.js";
 import Membership from "../models/Membership.js";
 import Post from "../models/Post.js";
 import Comment from "../models/Comment.js";
@@ -607,7 +608,7 @@ router.patch(
   asyncRoute(async (req, res) => {
     const community = await Community.findById(req.params.id);
 
-    if (!community) {
+    if (!community || community.status !== "active") {
       return fail(res, 404, "Community not found.");
     }
 
@@ -646,7 +647,7 @@ router.delete(
   asyncRoute(async (req, res) => {
     const community = await Community.findById(req.params.id);
 
-    if (!community) {
+    if (!community || community.status !== "active") {
       return fail(res, 404, "Community not found.");
     }
 
@@ -842,6 +843,7 @@ router.get(
         Post,
         {
           community: community.id,
+          channel: null,
           status: "published",
         },
         req,
@@ -859,6 +861,11 @@ router.post(
   "/communities/:id/posts",
   protect,
   asyncRoute(async (req, res) => {
+    const community = await Community.findById(req.params.id);
+    if (!community || community.status !== "active") {
+      return fail(res, 404, "Community not found.");
+    }
+
     const membership = await member(req.user.id, req.params.id);
 
     if (!membership && !isAdmin(req)) {
@@ -888,6 +895,227 @@ router.post(
   })
 );
 
+// Channels organize community discussions without creating real-time chat.
+router.get(
+  "/communities/:id/channels",
+  optionalAuth,
+  asyncRoute(async (req, res) => {
+    if (!id(req.params.id)) {
+      return fail(res, 400, "Invalid community ID.");
+    }
+
+    const community = await Community.findById(req.params.id);
+    if (!community || community.status !== "active") {
+      return fail(res, 404, "Community not found.");
+    }
+
+    if (
+      community.visibility === "private" &&
+      (!req.user ||
+        (!(await member(req.user.id, community.id)) && !isAdmin(req)))
+    ) {
+      return fail(res, 403, "Membership required.");
+    }
+
+    ok(
+      res,
+      await page(
+        Channel,
+        { community: community.id, status: "active" },
+        req
+      )
+    );
+  })
+);
+
+router.post(
+  "/communities/:id/channels",
+  protect,
+  asyncRoute(async (req, res) => {
+    if (!id(req.params.id)) {
+      return fail(res, 400, "Invalid community ID.");
+    }
+
+    const community = await Community.findById(req.params.id);
+    if (!community || community.status !== "active") {
+      return fail(res, 404, "Community not found.");
+    }
+
+    if (!(await manager(req, community.id))) {
+      return fail(res, 403, "Community manager access required.");
+    }
+
+    const { name, description } = req.body;
+    if (
+      typeof name !== "string" ||
+      !name.trim() ||
+      name.trim().length > 80 ||
+      typeof description !== "string" ||
+      !description.trim() ||
+      description.trim().length > 500
+    ) {
+      return fail(
+        res,
+        400,
+        "A channel name (up to 80 characters) and description (up to 500 characters) are required."
+      );
+    }
+
+    const channel = await Channel.create({
+      community: community.id,
+      createdBy: req.user.id,
+      name: name.trim(),
+      description: description.trim(),
+    });
+
+    ok(res, { channel }, 201);
+  })
+);
+
+router.get(
+  "/channels/:id",
+  optionalAuth,
+  asyncRoute(async (req, res) => {
+    if (!id(req.params.id)) {
+      return fail(res, 400, "Invalid channel ID.");
+    }
+
+    const channel = await Channel.findById(req.params.id).populate("community");
+    if (
+      !channel ||
+      !channel.community ||
+      channel.status !== "active" ||
+      channel.community.status !== "active"
+    ) {
+      return fail(res, 404, "Channel not found.");
+    }
+
+    if (
+      channel.community.visibility === "private" &&
+      (!req.user ||
+        (!(await member(req.user.id, channel.community.id)) && !isAdmin(req)))
+    ) {
+      return fail(res, 403, "Membership required.");
+    }
+
+    ok(res, {
+      channel,
+      membership: req.user
+        ? await member(req.user.id, channel.community.id)
+        : null,
+    });
+  })
+);
+
+router.delete(
+  "/channels/:id",
+  protect,
+  asyncRoute(async (req, res) => {
+    if (!id(req.params.id)) {
+      return fail(res, 400, "Invalid channel ID.");
+    }
+
+    const channel = await Channel.findById(req.params.id);
+    if (!channel) {
+      return fail(res, 404, "Channel not found.");
+    }
+
+    if (!(await manager(req, channel.community))) {
+      return fail(res, 403, "Community manager access required.");
+    }
+
+    channel.status = "suspended";
+    await channel.save();
+    ok(res, { message: "Channel archived." });
+  })
+);
+
+router.get(
+  "/channels/:id/posts",
+  optionalAuth,
+  asyncRoute(async (req, res) => {
+    if (!id(req.params.id)) {
+      return fail(res, 400, "Invalid channel ID.");
+    }
+
+    const channel = await Channel.findById(req.params.id).populate("community");
+    if (
+      !channel ||
+      !channel.community ||
+      channel.status !== "active" ||
+      channel.community.status !== "active"
+    ) {
+      return fail(res, 404, "Channel not found.");
+    }
+
+    if (
+      channel.community.visibility === "private" &&
+      (!req.user ||
+        (!(await member(req.user.id, channel.community.id)) && !isAdmin(req)))
+    ) {
+      return fail(res, 403, "Membership required.");
+    }
+
+    ok(
+      res,
+      await page(
+        Post,
+        {
+          community: channel.community.id,
+          channel: channel.id,
+          status: "published",
+        },
+        req,
+        { path: "author", select: "name avatar" }
+      )
+    );
+  })
+);
+
+router.post(
+  "/channels/:id/posts",
+  protect,
+  asyncRoute(async (req, res) => {
+    if (!id(req.params.id)) {
+      return fail(res, 400, "Invalid channel ID.");
+    }
+
+    const channel = await Channel.findById(req.params.id).populate("community");
+    if (
+      !channel ||
+      !channel.community ||
+      channel.status !== "active" ||
+      channel.community.status !== "active"
+    ) {
+      return fail(res, 404, "Channel not found.");
+    }
+
+    if (
+      !(await member(req.user.id, channel.community.id)) &&
+      !isAdmin(req)
+    ) {
+      return fail(res, 403, "Active community membership required.");
+    }
+
+    if (
+      typeof req.body.content !== "string" ||
+      !req.body.content.trim()
+    ) {
+      return fail(res, 400, "Post content is required.");
+    }
+
+    const post = await Post.create({
+      community: channel.community.id,
+      channel: channel.id,
+      author: req.user.id,
+      content: req.body.content.trim(),
+      image: req.body.image,
+    });
+
+    ok(res, { post }, 201);
+  })
+);
+
 // Retrieve one published post and its related community information.
 router.get(
   "/posts/:id",
@@ -898,9 +1126,14 @@ router.get(
       status: "published",
     })
       .populate("author", "name avatar")
-      .populate("community");
+      .populate("community")
+      .populate("channel");
 
-    if (!post) {
+    if (
+      !post ||
+      post.community.status !== "active" ||
+      post.channel?.status === "suspended"
+    ) {
       return fail(res, 404, "Post not found.");
     }
 
@@ -978,9 +1211,16 @@ router.get(
   "/posts/:id/comments",
   optionalAuth,
   asyncRoute(async (req, res) => {
-    const post = await Post.findById(req.params.id).populate("community");
+    const post = await Post.findById(req.params.id)
+      .populate("community")
+      .populate("channel");
 
-    if (!post || post.status !== "published") {
+    if (
+      !post ||
+      post.status !== "published" ||
+      post.community.status !== "active" ||
+      post.channel?.status === "suspended"
+    ) {
       return fail(res, 404, "Post not found.");
     }
 
@@ -1008,9 +1248,16 @@ router.post(
   "/posts/:id/comments",
   protect,
   asyncRoute(async (req, res) => {
-    const post = await Post.findById(req.params.id).populate("community");
+    const post = await Post.findById(req.params.id)
+      .populate("community")
+      .populate("channel");
 
-    if (!post || post.status !== "published") {
+    if (
+      !post ||
+      post.status !== "published" ||
+      post.community.status !== "active" ||
+      post.channel?.status === "suspended"
+    ) {
       return fail(res, 404, "Post not found.");
     }
 
@@ -1020,6 +1267,14 @@ router.post(
       !isAdmin(req)
     ) {
       return fail(res, 403, "Membership required.");
+    }
+
+    if (
+      post.channel &&
+      !(await member(req.user.id, post.community.id)) &&
+      !isAdmin(req)
+    ) {
+      return fail(res, 403, "Active community membership required.");
     }
 
     if (
@@ -1106,7 +1361,7 @@ router.get(
       status: "upcoming",
       startsAt: { $gt: new Date() },
     })
-      .populate("community", "name visibility")
+      .populate("community", "name visibility status")
       .sort({ startsAt: 1 })
       .limit(50);
 
@@ -1119,8 +1374,10 @@ router.get(
 
     const visible = events.filter(
       (event) =>
-        event.community.visibility === "public" ||
+        (event.community.status === "active" &&
+          event.community.visibility === "public") ||
         (req.user &&
+          event.community.status === "active" &&
           (isAdmin(req) ||
             memberships.some(
               (membershipId) =>
@@ -1139,7 +1396,7 @@ router.get(
   asyncRoute(async (req, res) => {
     const community = await Community.findById(req.params.id);
 
-    if (!community) {
+    if (!community || community.status !== "active") {
       return fail(res, 404, "Community not found.");
     }
 
@@ -1170,6 +1427,11 @@ router.post(
   "/communities/:id/events",
   protect,
   asyncRoute(async (req, res) => {
+    const community = await Community.findById(req.params.id);
+    if (!community || community.status !== "active") {
+      return fail(res, 404, "Community not found.");
+    }
+
     if (!(await manager(req, req.params.id))) {
       return fail(res, 403, "Community manager access required.");
     }
@@ -1219,10 +1481,10 @@ router.get(
   optionalAuth,
   asyncRoute(async (req, res) => {
     const event = await Event.findById(req.params.id)
-      .populate("community")
+      .populate("community", "name visibility status")
       .populate("createdBy", "name");
 
-    if (!event) {
+    if (!event || event.community?.status !== "active") {
       return fail(res, 404, "Event not found.");
     }
 
@@ -1234,7 +1496,12 @@ router.get(
       return fail(res, 403, "Membership required.");
     }
 
-    ok(res, { event });
+    ok(res, {
+      event,
+      membership: req.user
+        ? await member(req.user.id, event.community.id)
+        : null,
+    });
   })
 );
 
@@ -1309,10 +1576,14 @@ router.post(
   "/events/:id/register",
   protect,
   asyncRoute(async (req, res) => {
-    const event = await Event.findById(req.params.id);
+    const event = await Event.findById(req.params.id).populate(
+      "community",
+      "status"
+    );
 
     if (
       !event ||
+      event.community?.status !== "active" ||
       event.status !== "upcoming" ||
       event.startsAt <= new Date()
     ) {
@@ -1324,7 +1595,7 @@ router.post(
     }
 
     if (
-      !(await member(req.user.id, event.community)) &&
+      !(await member(req.user.id, event.community.id)) &&
       !isAdmin(req)
     ) {
       return fail(
@@ -2033,6 +2304,7 @@ router.post(
       post: Post,
       comment: Comment,
       community: Community,
+      channel: Channel,
       business: Business,
       opportunity: Opportunity,
     };
@@ -2382,6 +2654,7 @@ router.patch(
         post: Post,
         comment: Comment,
         community: Community,
+        channel: Channel,
         business: Business,
         opportunity: Opportunity,
       };
@@ -2391,7 +2664,7 @@ router.patch(
       if (Target) {
         // A community report is an escalation: resolving it suspends the
         // community so members cannot keep accessing harmful activity.
-        const targetStatus = ["business", "community"].includes(
+        const targetStatus = ["business", "community", "channel"].includes(
           report.targetType
         )
           ? "suspended"
@@ -2422,6 +2695,7 @@ router.patch(
       businesses: Business,
       opportunities: Opportunity,
       communities: Community,
+      channels: Channel,
     };
 
     const Model = models[req.params.type];

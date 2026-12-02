@@ -35,6 +35,7 @@ const CreateEvent = lazyGenericPage("CreateEvent");
 const CreateBusiness = lazyGenericPage("CreateBusiness");
 const CreateOpportunity = lazyGenericPage("CreateOpportunity");
 const CommunityDetail = lazyGenericPage("CommunityDetail");
+const ChannelDetail = lazyGenericPage("ChannelDetail");
 const EventDetail = lazyGenericPage("EventDetail");
 const BusinessDetail = lazyGenericPage("BusinessDetail");
 const OpportunityDetail = lazyGenericPage("OpportunityDetail");
@@ -63,6 +64,7 @@ export default function AppRoutes() {
           />
           <Route path="communities" element={<Communities />} />
           <Route path="communities/:id" element={<CommunityDetail />} />
+          <Route path="channels/:id" element={<ChannelDetail />} />
           <Route path="events" element={<Events />} />
           <Route path="events/:id" element={<EventDetail />} />
           <Route path="businesses" element={<Businesses />} />

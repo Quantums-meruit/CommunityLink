@@ -34,11 +34,13 @@ export default function CommunityGuidelines() {
       <section>
         <h2>How moderation works</h2>
         <p>
-          Members can report a community, post, or comment for review. Community
-          owners and moderators can manage membership and remove posts or
+          Members can report a community, channel, post, or comment for review.
+          Community owners and moderators can manage membership and remove posts or
           comments in their community. Platform administrators review platform
           reports and may hide content, suspend accounts, or suspend a
-          community when necessary.
+          community or channel when necessary. Community owners and moderators
+          can create topic-based channels and archive them when they are no
+          longer needed.
         </p>
         <p>
           Reports are reviewed by people; submitting a report does not guarantee
@@ -52,8 +54,9 @@ export default function CommunityGuidelines() {
         <p>
           If you believe a moderation action was mistaken, contact the
           CommunityLink team with the affected item and an explanation. This
-          MVP provides manual review and does not provide real-time private
-          messaging or covert monitoring of private conversations.
+          MVP provides manually reviewed channel discussions using posts and
+          comments; it does not provide real-time private messaging or covert
+          monitoring of private conversations.
         </p>
       </section>
 
