@@ -256,11 +256,7 @@ export default function MainLayout() {
         )}
       </aside>
 
-      <div
-        className="app-main"
-        inert={isMobile && sidebarOpen}
-        aria-hidden={isMobile && sidebarOpen ? true : undefined}
-      >
+      <div className="app-main">
         <header className="app-topbar">
           <button
             ref={menuToggleRef}
@@ -281,10 +277,19 @@ export default function MainLayout() {
             Community<strong>Link</strong>
           </Link>
         </header>
-        <main className="main-content" id="main-content">
+        <main
+          className="main-content"
+          id="main-content"
+          inert={isMobile && sidebarOpen}
+          aria-hidden={isMobile && sidebarOpen ? true : undefined}
+        >
           <Outlet />
         </main>
-        <footer className="footer">
+        <footer
+          className="footer"
+          inert={isMobile && sidebarOpen}
+          aria-hidden={isMobile && sidebarOpen ? true : undefined}
+        >
           <span>CommunityLink</span>
           <span>Made for communities, by communities.</span>
         </footer>
