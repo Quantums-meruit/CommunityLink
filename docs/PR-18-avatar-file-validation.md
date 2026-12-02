@@ -1,4 +1,4 @@
-# PR #18: Avatar file validation
+# PR #19: Avatar file validation
 
 ## Purpose
 
