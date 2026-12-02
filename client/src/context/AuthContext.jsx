@@ -33,6 +33,10 @@ export function AuthProvider({ children }) {
       user,
       loading,
 
+      updateUser(updatedUser) {
+        setUser(updatedUser);
+      },
+
       async login(credentials) {
         // Sign in, then store the returned user object in shared app state so
         // protected routes can immediately re-render for the logged-in user.

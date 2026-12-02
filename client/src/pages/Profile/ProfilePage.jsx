@@ -1,6 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import api from "../../services/api";
+import { useAuth } from "../../context/AuthContext";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const MIN_CROP_ZOOM = 1;
@@ -28,6 +29,7 @@ function getImageLayout(naturalSize, stageSize) {
 }
 
 export default function ProfilePage() {
+  const { updateUser } = useAuth();
   const [form, setForm] = useState({
     name: "",
     bio: "",
@@ -364,6 +366,7 @@ export default function ProfilePage() {
 
       const response = await api.post("/users/me/avatar", formData);
       const user = response.data.data.user;
+      updateUser(user);
 
       setForm((current) => ({
         ...current,
@@ -398,6 +401,7 @@ export default function ProfilePage() {
       });
 
       const user = response.data.data.user;
+      updateUser(user);
 
       setForm((current) => ({
         ...current,
