@@ -24,14 +24,27 @@ server for every request.
 | `PATCH /admin/reports/:id` | Set a report to `reviewing`, `resolved` or `dismissed`. Send `status` and an optional `resolution` note. |
 | `GET /admin/users?page=1&limit=10` | List accounts for administrator review. |
 | `PATCH /admin/users/:id/status` | Activate or suspend an account with `{ "isActive": true }` or `{ "isActive": false }`. An administrator cannot suspend their own account. |
+| `GET /admin/communities?page=1&limit=10` | List communities, including suspended communities, for platform review. |
+| `PATCH /admin/communities/:id/status` | Set a community to `active` or `suspended`. |
 | `GET /admin/businesses?page=1&limit=10` | List business submissions waiting for review. |
 | `PATCH /admin/content/:type/:id/status` | Change the status of a post, comment, business, opportunity or community. |
 
 Resolving a report automatically changes the status of a reported post or
 comment to `hidden`, a business to `suspended`, or an opportunity to `removed`.
-A report about a user is review-only; resolving it does not suspend that
-account. Use the separate account-status endpoint if an account action is
-needed.
+A report about a community suspends the community when resolved. Administrators
+can restore a community using its status endpoint. A report about a user is
+review-only; resolving it does not suspend that account. Use the separate
+account-status endpoint if an account action is needed.
+
+Authenticated members can report communities, posts and comments through
+`POST /reports` with `targetType`, `targetId`, `reason`, and optional `details`.
+Community owners and moderators can manage member roles and remove posts or
+comments using the community, post, and comment endpoints; platform admin
+authorization remains enforced server-side.
+
+The public `/community-guidelines` page explains the product's current manual
+reporting and moderation approach. It is not a legal Terms of Service or
+Privacy Policy; qualified counsel should review those documents before launch.
 
 ## Other resources
 

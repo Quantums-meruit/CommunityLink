@@ -12,6 +12,12 @@ const DashboardPage = lazy(() => import("../pages/Dashboard/DashboardPage"));
 const ProfilePage = lazy(() => import("../pages/Profile/ProfilePage"));
 const AdminReportsPage = lazy(() => import("../pages/Admin/AdminReportsPage"));
 const AdminUsersPage = lazy(() => import("../pages/Admin/AdminUsersPage"));
+const AdminCommunitiesPage = lazy(
+  () => import("../pages/Admin/AdminCommunitiesPage"),
+);
+const CommunityGuidelines = lazy(
+  () => import("../pages/CommunityGuidelines"),
+);
 
 const lazyGenericPage = (name) =>
   lazy(() =>
@@ -51,6 +57,10 @@ export default function AppRoutes() {
           <Route index element={<HomePage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
+          <Route
+            path="community-guidelines"
+            element={<CommunityGuidelines />}
+          />
           <Route path="communities" element={<Communities />} />
           <Route path="communities/:id" element={<CommunityDetail />} />
           <Route path="events" element={<Events />} />
@@ -102,6 +112,16 @@ export default function AppRoutes() {
               <ProtectedRoute>
                 <AdminRoute>
                   <AdminUsersPage />
+                </AdminRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="admin/communities"
+            element={
+              <ProtectedRoute>
+                <AdminRoute>
+                  <AdminCommunitiesPage />
                 </AdminRoute>
               </ProtectedRoute>
             }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import api from "../services/api";
 import ResourceList from "../components/common/ResourceList";
 import ResourceForm from "../components/forms/ResourceForm";
+import ReportContent from "../components/common/ReportContent";
 import { ErrorMessage, Loading } from "../components/common/Feedback";
 import AdminActivityChart from "./Admin/AdminActivityChart";
 import "./AdminDashboard.css";
@@ -173,6 +174,7 @@ function Detail({ resource, endpoint }) {
   const { id } = useParams();
   const { user } = useAuth();
   const [item, setItem] = useState(null);
+  const [membership, setMembership] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -191,6 +193,7 @@ function Detail({ resource, endpoint }) {
           null;
 
         setItem(nextItem);
+        setMembership(payload.membership || null);
       } catch (e) {
         setError(e.message);
       } finally {
@@ -227,14 +230,29 @@ function Detail({ resource, endpoint }) {
         {resource === "community" && user && <JoinButton id={id} />}
         {resource === "event" && user && <RegisterButton id={id} />}
         {resource === "opportunity" && user && <ApplyButton id={id} />}
+        {resource === "community" && user && (
+          <ReportContent
+            targetType="community"
+            targetId={id}
+            targetLabel="community"
+          />
+        )}
       </article>
 
-      {resource === "community" && <CommunityFeed id={id} />}
+      {resource === "community" && (
+        <CommunityFeed
+          id={id}
+          canModerate={
+            user?.globalRole === "admin" ||
+            ["owner", "moderator"].includes(membership?.role)
+          }
+        />
+      )}
     </>
   );
 }
 
-function CommunityFeed({ id }) {
+function CommunityFeed({ id, canModerate }) {
   const { user } = useAuth();
   const [posts, setPosts] = useState([]);
   const [content, setContent] = useState("");
@@ -290,13 +308,18 @@ function CommunityFeed({ id }) {
       <ErrorMessage>{error}</ErrorMessage>
 
       {posts.map((post) => (
-        <PostItem key={post._id} post={post} />
+        <PostItem
+          key={post._id}
+          post={post}
+          canModerate={canModerate}
+          onRemoved={refresh}
+        />
       ))}
     </section>
   );
 }
 
-function PostItem({ post }) {
+function PostItem({ post, canModerate, onRemoved }) {
   const { user } = useAuth();
   const [comments, setComments] = useState([]);
   const [draft, setDraft] = useState("");
@@ -327,14 +350,31 @@ function PostItem({ post }) {
     }
   }
 
-  async function report() {
+  async function removePost() {
+    if (!window.confirm("Remove this post from the community?")) {
+      return;
+    }
+
     try {
-      await api.post(`/posts/${post._id}/reports`, {
-        reason: "Reported by community member",
-      });
-      setMessage("Report submitted.");
-    } catch (e) {
-      setMessage(e.message);
+      await api.delete(`/posts/${post._id}`);
+      await onRemoved();
+    } catch (requestError) {
+      setMessage(requestError.message);
+    }
+  }
+
+  async function removeComment(commentId) {
+    if (!window.confirm("Remove this comment from the community?")) {
+      return;
+    }
+
+    try {
+      await api.delete(`/comments/${commentId}`);
+      const response = await api.get(`/posts/${post._id}/comments`);
+      const payload = unwrapData(response);
+      setComments(Array.isArray(payload.comments) ? payload.comments : []);
+    } catch (requestError) {
+      setMessage(requestError.message);
     }
   }
 
@@ -342,11 +382,22 @@ function PostItem({ post }) {
     <article className="feed-post">
       <p className="post-author">{post.author?.name || "Community member"}</p>
       <p>{post.content}</p>
+      {canModerate && (
+        <button
+          className="button button-quiet"
+          type="button"
+          onClick={removePost}
+        >
+          Remove post
+        </button>
+      )}
 
       {user && (
-        <button className="button button-quiet" onClick={report}>
-          Report post
-        </button>
+        <ReportContent
+          targetType="post"
+          targetId={post._id}
+          targetLabel="post"
+        />
       )}
 
       {user && (
@@ -364,10 +415,28 @@ function PostItem({ post }) {
       {message && <p>{message}</p>}
 
       {comments.map((commentItem) => (
-        <p className="comment" key={commentItem._id}>
-          <strong>{commentItem.author?.name || "Member"}:</strong>{" "}
-          {commentItem.content}
-        </p>
+        <div className="comment" key={commentItem._id}>
+          <p>
+            <strong>{commentItem.author?.name || "Member"}:</strong>{" "}
+            {commentItem.content}
+          </p>
+          {user && (
+            <ReportContent
+              targetType="comment"
+              targetId={commentItem._id}
+              targetLabel="comment"
+            />
+          )}
+          {canModerate && (
+            <button
+              className="button button-quiet"
+              type="button"
+              onClick={() => removeComment(commentItem._id)}
+            >
+              Remove comment
+            </button>
+          )}
+        </div>
       ))}
     </article>
   );
@@ -447,19 +516,63 @@ function ApplyButton({ id }) {
 }
 
 export function CommunityDetail() {
-  return <Detail resource="community" endpoint="/communities" />;
+  const { id } = useParams();
+  return (
+    <ResourceList
+      title="Communities"
+      endpoint="/communities"
+      type="communities"
+      description="Find a group where you can belong, contribute and grow."
+      createPath="/communities/create"
+      selectedId={id}
+      detail={<Detail resource="community" endpoint="/communities" />}
+    />
+  );
 }
 
 export function EventDetail() {
-  return <Detail resource="event" endpoint="/events" />;
+  const { id } = useParams();
+  return (
+    <ResourceList
+      title="Events"
+      endpoint="/events"
+      type="events"
+      description="Discover activities and experiences happening across your communities."
+      createPath="/events/create"
+      selectedId={id}
+      detail={<Detail resource="event" endpoint="/events" />}
+    />
+  );
 }
 
 export function BusinessDetail() {
-  return <Detail resource="business" endpoint="/businesses" />;
+  const { id } = useParams();
+  return (
+    <ResourceList
+      title="Businesses"
+      endpoint="/businesses"
+      type="businesses"
+      description="Explore businesses and services shared by the community."
+      createPath="/businesses/create"
+      selectedId={id}
+      detail={<Detail resource="business" endpoint="/businesses" />}
+    />
+  );
 }
 
 export function OpportunityDetail() {
-  return <Detail resource="opportunity" endpoint="/opportunities" />;
+  const { id } = useParams();
+  return (
+    <ResourceList
+      title="Opportunities"
+      endpoint="/opportunities"
+      type="opportunities"
+      description="Find opportunities to learn, contribute and move forward."
+      createPath="/opportunities/create"
+      selectedId={id}
+      detail={<Detail resource="opportunity" endpoint="/opportunities" />}
+    />
+  );
 }
 
 export function Applications() {
@@ -678,6 +791,20 @@ export function AdminDashboard() {
                     {stats.openReports === 1
                       ? "1 report is waiting for review"
                       : `${stats.openReports ?? 0} reports are waiting for review`}
+                  </span>
+                </span>
+                <span className="admin-action-arrow" aria-hidden="true">
+                  &gt;
+                </span>
+              </Link>
+              <Link className="admin-action-card" to="/admin/communities">
+                <span className="admin-action-icon" aria-hidden="true">
+                  C
+                </span>
+                <span className="admin-action-copy">
+                  <strong>Community safety</strong>
+                  <span>
+                    Review community status and restore access after review
                   </span>
                 </span>
                 <span className="admin-action-arrow" aria-hidden="true">

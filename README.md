@@ -58,10 +58,13 @@ Administration work is being delivered in separate stages:
 
 - Dashboard: implemented in [PR #13](https://github.com/Quantums-meruit/CommunityLink/pull/13).
 - Report review queue: implemented in [PR #14](https://github.com/Quantums-meruit/CommunityLink/pull/14).
-- User account management: in progress locally; the separate stage-three PR is not open yet.
-- Content moderation and focused admin tests: not started.
+- User account management: implemented on the current admin feature branch.
+- Safety foundation: members can report communities, posts and comments; community owners/moderators can remove posts and comments; platform admins can suspend or reactivate communities.
+- A draft Community Guidelines page is available at `/community-guidelines`. It is not a legal Terms of Service or Privacy Policy and requires qualified legal review before launch.
+- Paid membership tiers are not part of this product.
 
-The current local work includes `/admin`, `/admin/reports` and `/admin/users`.
+The current admin work includes `/admin`, `/admin/reports`, `/admin/users` and
+`/admin/communities`.
 Resolving a report about a user does not suspend that account; account actions
 are handled separately. See the [API guide](./docs/05-api-documentation.md) for
 the administrator endpoints and their behavior.

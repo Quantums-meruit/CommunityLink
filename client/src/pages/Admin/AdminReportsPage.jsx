@@ -65,6 +65,17 @@ export default function AdminReportsPage() {
   }, [page, refreshKey, status]);
 
   async function updateReport(reportId, nextStatus) {
+    const report = reports.find((item) => item._id === reportId);
+    if (
+      nextStatus === "resolved" &&
+      report?.targetType === "community" &&
+      !window.confirm(
+        "Resolve this report and suspend the reported community? Members will not be able to access it until an administrator reactivates it.",
+      )
+    ) {
+      return;
+    }
+
     setBusyReportId(reportId);
     setError("");
 
@@ -93,9 +104,10 @@ export default function AdminReportsPage() {
 
       <div className="panel">
         <p>
-          Resolving a report about content can hide or remove that content.
-          Reports about users do not suspend accounts; manage account status
-          separately.
+          Resolving a report about a post or comment hides it. Resolving a
+          community report suspends that community; an administrator can
+          reactivate it later. Reports about users do not suspend accounts;
+          manage account status separately.
         </p>
       </div>
 
@@ -191,7 +203,9 @@ export default function AdminReportsPage() {
                             updateReport(report._id, "resolved")
                           }
                         >
-                          Resolve report
+                          {report.targetType === "community"
+                            ? "Resolve and suspend community"
+                            : "Resolve report"}
                         </button>
                         <button
                           className="button button-dark"

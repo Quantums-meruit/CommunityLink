@@ -2032,11 +2032,20 @@ router.post(
       user: User,
       post: Post,
       comment: Comment,
+      community: Community,
       business: Business,
       opportunity: Opportunity,
     };
 
-    if (!models[targetType] || !id(targetId) || !reason) {
+    if (
+      !Object.hasOwn(models, targetType) ||
+      !id(targetId) ||
+      typeof reason !== "string" ||
+      !reason.trim() ||
+      reason.length > 120 ||
+      (details !== undefined &&
+        (typeof details !== "string" || details.length > 2000))
+    ) {
       return fail(
         res,
         400,
@@ -2070,7 +2079,7 @@ router.post(
       reporter: req.user.id,
       targetType,
       targetId,
-      reason,
+      reason: reason.trim(),
       details,
     });
 
@@ -2247,6 +2256,48 @@ router.get(
   )
 );
 
+// Platform administrators need a recovery path for communities suspended
+// after review, so they can reinstate a community when its appeal is accepted.
+router.get(
+  "/admin/communities",
+  protect,
+  requireAdmin,
+  asyncRoute(async (req, res) =>
+    ok(
+      res,
+      await page(Community, {}, req, {
+        path: "owner",
+        select: "name email",
+      })
+    )
+  )
+);
+
+router.patch(
+  "/admin/communities/:id/status",
+  protect,
+  requireAdmin,
+  asyncRoute(async (req, res) => {
+    const { status } = req.body;
+
+    if (!["active", "suspended"].includes(status)) {
+      return fail(res, 400, "Status must be active or suspended.");
+    }
+
+    const community = await Community.findByIdAndUpdate(
+      req.params.id,
+      { status },
+      { new: true, runValidators: true }
+    );
+
+    if (!community) {
+      return fail(res, 404, "Community not found.");
+    }
+
+    ok(res, { community });
+  })
+);
+
 // Activate or suspend a user account.
 router.patch(
   "/admin/users/:id/status",
@@ -2330,6 +2381,7 @@ router.patch(
       const targetMap = {
         post: Post,
         comment: Comment,
+        community: Community,
         business: Business,
         opportunity: Opportunity,
       };
@@ -2337,12 +2389,15 @@ router.patch(
       const Target = targetMap[report.targetType];
 
       if (Target) {
-        const targetStatus =
-          report.targetType === "business"
-            ? "suspended"
-            : report.targetType === "opportunity"
-              ? "removed"
-              : "hidden";
+        // A community report is an escalation: resolving it suspends the
+        // community so members cannot keep accessing harmful activity.
+        const targetStatus = ["business", "community"].includes(
+          report.targetType
+        )
+          ? "suspended"
+          : report.targetType === "opportunity"
+            ? "removed"
+            : "hidden";
 
         await Target.findByIdAndUpdate(
           report.targetId,

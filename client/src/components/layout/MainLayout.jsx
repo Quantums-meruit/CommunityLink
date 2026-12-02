@@ -291,6 +291,7 @@ export default function MainLayout() {
           aria-hidden={isMobile && sidebarOpen ? true : undefined}
         >
           <span>CommunityLink</span>
+          <Link to="/community-guidelines">Community guidelines</Link>
           <span>Made for communities, by communities.</span>
         </footer>
       </div>
