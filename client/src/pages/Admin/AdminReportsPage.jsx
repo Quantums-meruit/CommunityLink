@@ -124,7 +124,7 @@ export default function AdminReportsPage() {
           type="button"
           onClick={() => setRefreshKey((key) => key + 1)}
         >
-          Try again
+          Refresh reports
         </button>
       )}
 

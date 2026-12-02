@@ -53,6 +53,19 @@ Register the intended administrator first, then run `npm run promote-admin -- ad
 ## API overview
 All application endpoints are under `/api/v1`; legacy `/api` remains available for compatibility. Health checks are `/api/health` and `/api/ready`. Core resources include auth, profiles, communities/memberships, posts/comments, events/registrations, businesses, opportunities/applications, reports, notifications and administration.
 
+## Administration
+Administration work is being delivered in separate stages:
+
+- Dashboard: implemented in [PR #13](https://github.com/Quantums-meruit/CommunityLink/pull/13).
+- Report review queue: implemented in [PR #14](https://github.com/Quantums-meruit/CommunityLink/pull/14).
+- User account management: in progress locally; the separate stage-three PR is not open yet.
+- Content moderation and focused admin tests: not started.
+
+The current local work includes `/admin`, `/admin/reports` and `/admin/users`.
+Resolving a report about a user does not suspend that account; account actions
+are handled separately. See the [API guide](./docs/05-api-documentation.md) for
+the administrator endpoints and their behavior.
+
 ## Authentication and security
 - Passwords are hashed with bcryptjs.
 - JWTs are stored in HTTP-only cookies; tokens are not stored in localStorage.
