@@ -272,7 +272,7 @@ router.post(
   "/auth/login",
   authLimit,
   asyncRoute(async (req, res) => {
-    const { email, password } = req.body;
+    const { email, password } = req.body ?? {};
 
     if (
       typeof email !== "string" ||
