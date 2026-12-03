@@ -1,13 +1,89 @@
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import PageMetadata from "../common/PageMetadata";
+
+const THEME_STORAGE_KEY = "communitylink-theme";
 
 export default function MainLayout() {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [signOutError, setSignOutError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
+  const [isMobile, setIsMobile] = useState(
+    () => window.matchMedia("(max-width: 650px)").matches,
+  );
+  const [sidebarOpen, setSidebarOpen] = useState(
+    () => !window.matchMedia("(max-width: 650px)").matches,
+  );
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (savedTheme === "light" || savedTheme === "dark") {
+      return savedTheme;
+    }
+
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  });
+  const sidebarRef = useRef(null);
+  const menuToggleRef = useRef(null);
+  const wasSidebarOpen = useRef(sidebarOpen);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const mobileQuery = window.matchMedia("(max-width: 650px)");
+    const syncSidebar = () => {
+      setIsMobile(mobileQuery.matches);
+      setSidebarOpen(!mobileQuery.matches);
+    };
+
+    mobileQuery.addEventListener("change", syncSidebar);
+    return () => mobileQuery.removeEventListener("change", syncSidebar);
+  }, []);
+
+  useEffect(() => {
+    if (isMobile && sidebarOpen) {
+      sidebarRef.current
+        ?.querySelector(
+          'a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])',
+        )
+        ?.focus();
+    } else if (isMobile && wasSidebarOpen.current && !sidebarOpen) {
+      menuToggleRef.current?.focus();
+    }
+
+    wasSidebarOpen.current = sidebarOpen;
+  }, [isMobile, sidebarOpen]);
+
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 650px)").matches) {
+      setSidebarOpen(false);
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    function closeSidebarOnEscape(event) {
+      if (event.key === "Escape") {
+        setSidebarOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", closeSidebarOnEscape);
+    return () => window.removeEventListener("keydown", closeSidebarOnEscape);
+  }, []);
 
   async function signOut() {
     setSigningOut(true);
@@ -31,13 +107,58 @@ export default function MainLayout() {
     ["Opportunities", "/opportunities"],
   ];
 
+  function containSidebarFocus(event) {
+    if (!isMobile || !sidebarOpen || event.key !== "Tab") {
+      return;
+    }
+
+    const focusableItems = sidebarRef.current?.querySelectorAll(
+      'a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])',
+    );
+    if (!focusableItems?.length) {
+      event.preventDefault();
+      sidebarRef.current?.focus();
+      return;
+    }
+
+    const firstItem = focusableItems[0];
+    const lastItem = focusableItems[focusableItems.length - 1];
+
+    if (event.shiftKey && document.activeElement === firstItem) {
+      event.preventDefault();
+      lastItem.focus();
+    } else if (!event.shiftKey && document.activeElement === lastItem) {
+      event.preventDefault();
+      firstItem.focus();
+    }
+  }
+
   return (
-    <div className="app-shell">
+    <div
+      className={`app-shell${sidebarOpen ? " sidebar-open" : " sidebar-collapsed"}`}
+    >
       <PageMetadata />
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <aside className="app-sidebar">
+      {sidebarOpen && (
+        <button
+          className="app-sidebar-backdrop"
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+      <aside
+        ref={sidebarRef}
+        className="app-sidebar"
+        id="app-sidebar"
+        role={isMobile ? "dialog" : undefined}
+        aria-label={isMobile ? "Site navigation" : undefined}
+        aria-modal={isMobile && sidebarOpen ? true : undefined}
+        tabIndex={isMobile && sidebarOpen ? -1 : undefined}
+        onKeyDown={containSidebarFocus}
+      >
         <Link className="app-sidebar-brand" to="/">
           <span className="app-sidebar-brand-mark" aria-hidden="true">
             C
@@ -154,11 +275,56 @@ export default function MainLayout() {
       </aside>
 
       <div className="app-main">
-        <main className="main-content" id="main-content">
+        <header className="app-topbar">
+          <button
+            ref={menuToggleRef}
+            className="app-menu-toggle"
+            type="button"
+            aria-label={sidebarOpen ? "Close navigation" : "Open navigation"}
+            aria-controls="app-sidebar"
+            aria-expanded={sidebarOpen}
+            onClick={() => setSidebarOpen((open) => !open)}
+          >
+            <span className="app-menu-toggle-icon" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+          </button>
+          <Link className="app-topbar-brand" to="/">
+            Community<strong>Link</strong>
+          </Link>
+          <button
+            className="theme-toggle"
+            type="button"
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            aria-pressed={theme === "dark"}
+            title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            onClick={() =>
+              setTheme((currentTheme) =>
+                currentTheme === "dark" ? "light" : "dark",
+              )
+            }
+          >
+            <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
+            <span>{theme === "dark" ? "Light theme" : "Dark theme"}</span>
+          </button>
+        </header>
+        <main
+          className="main-content"
+          id="main-content"
+          inert={isMobile && sidebarOpen}
+          aria-hidden={isMobile && sidebarOpen ? true : undefined}
+        >
           <Outlet />
         </main>
-        <footer className="footer">
+        <footer
+          className="footer"
+          inert={isMobile && sidebarOpen}
+          aria-hidden={isMobile && sidebarOpen ? true : undefined}
+        >
           <span>CommunityLink</span>
+          <Link to="/community-guidelines">Community guidelines</Link>
           <span>Made for communities, by communities.</span>
         </footer>
       </div>
