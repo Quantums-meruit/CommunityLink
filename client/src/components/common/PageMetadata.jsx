@@ -43,12 +43,6 @@ const publicPages = [
     description:
       "Join CommunityLink to discover communities, events and opportunities.",
   },
-  {
-    match: (path) => path === "/community-guidelines",
-    title: "Community Guidelines | CommunityLink",
-    description:
-      "Learn how CommunityLink members can keep communities safe and report content.",
-  },
 ];
 
 const privatePaths = [
@@ -88,11 +82,6 @@ const privatePages = [
     match: (path) => path === "/admin",
     title: "Administration | CommunityLink",
     description: "Manage CommunityLink.",
-  },
-  {
-    match: (path) => path === "/admin/communities",
-    title: "Community Safety | CommunityLink",
-    description: "Review and manage community safety actions.",
   },
   {
     match: (path) => /\/create\/?$/.test(path),
