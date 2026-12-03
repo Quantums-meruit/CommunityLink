@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../services/api";
+import ResourceCard from "./ResourceCard";
 import { EmptyState, ErrorMessage, Loading } from "./Feedback";
 
 // Many endpoints return the same envelope: { success: true, data: { ... } }.
@@ -16,8 +17,6 @@ export default function ResourceList({
   type,
   description,
   createPath,
-  selectedId = "",
-  detail = null,
   filters = true,
 }) {
   // Shared list state: the component is generic enough to render communities,
@@ -112,69 +111,27 @@ export default function ResourceList({
         <Loading />
       ) : items.length ? (
         <>
-          <div className={`resource-browser${selectedId ? " has-selection" : ""}`}>
-            <div className="resource-browser-list">
-              <div className="resource-browser-rows">
-                {items.map((item) => {
-                  const id = item._id || item.id;
-                  const itemTitle = item.name || item.title || "Untitled";
-                  const summary =
-                    item.description || item.content || item.message || "";
-
-                  return (
-                    <Link
-                      className="resource-browser-row"
-                      key={id}
-                      to={`/${type}/${id}`}
-                      aria-current={String(selectedId) === String(id) ? "page" : undefined}
-                    >
-                      <span className="resource-browser-row-meta">
-                        <span>{item.category || type}</span>
-                        {item.status && <span>{item.status}</span>}
-                      </span>
-                      <strong>{itemTitle}</strong>
-                      {summary && <span className="resource-browser-row-summary">{summary}</span>}
-                      <span className="resource-browser-row-foot">
-                        {item.location || item.organization || item.venue || "CommunityLink"}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-              <div className="pagination">
-                <button
-                  type="button"
-                  disabled={page === 1}
-                  onClick={() => setPage((x) => x - 1)}
-                >
-                  Previous
-                </button>
-                <span>Page {page}</span>
-                <button
-                  type="button"
-                  disabled={items.length < 9}
-                  onClick={() => setPage((x) => x + 1)}
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-            <div className="resource-browser-content">
-              {selectedId && (
-                <Link className="resource-browser-back" to={`/${type}`}>
-                  ← Back to {title.toLowerCase()}
-                </Link>
-              )}
-              {detail || (
-                <div className="resource-browser-placeholder">
-                  <span className="resource-browser-placeholder-mark" aria-hidden="true">
-                    {title.slice(0, 1)}
-                  </span>
-                  <h2>Select an item</h2>
-                  <p>Choose an item from the list to see its details here.</p>
-                </div>
-              )}
-            </div>
+          <div className="card-grid">
+            {items.map((item) => (
+              <ResourceCard key={item._id} item={item} type={type} />
+            ))}
+          </div>
+          <div className="pagination">
+            <button
+              type="button"
+              disabled={page === 1}
+              onClick={() => setPage((x) => x - 1)}
+            >
+              Previous
+            </button>
+            <span>Page {page}</span>
+            <button
+              type="button"
+              disabled={items.length < 9}
+              onClick={() => setPage((x) => x + 1)}
+            >
+              Next
+            </button>
           </div>
         </>
       ) : (
