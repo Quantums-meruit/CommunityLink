@@ -1,29 +1,20 @@
-# PR: Profile update validation
+# PR #17: Profile update validation
 
 ## Purpose
 
-Harden the authenticated profile update endpoint so malformed payloads and invalid editable fields are rejected before a database update is attempted.
+Validate profile changes before a database update while keeping the authenticated user's editable fields restricted.
 
 ## Changes
 
-- Require the request body to be a JSON object.
-- Validate supplied names as non-empty strings within the existing 80-character model limit, then trim them.
-- Validate bios as strings within the existing 500-character model limit.
-- Require locations to be strings.
-- Reject empty updates and preserve the existing editable-field allowlist: name, bio and location.
-- Add focused User schema tests for valid profile data and the existing name and bio limits.
+- Require a JSON object and reject empty or unknown-only updates.
+- Validate name, bio and location types.
+- Trim names and enforce the existing 80-character name and 500-character bio limits.
+- Keep the editable-field allowlist to name, bio and location; protected fields such as avatar and globalRole are ignored.
+- Extract payload validation into a pure helper so its behavior can be covered without a live database.
+- Return a 404 if the authenticated user no longer exists.
 
-## Files
+## Tests
 
-- `server/src/routes/index.js`
-- `server/tests/profile.test.js`
-
-## Verification
+The profile tests cover malformed payloads, empty and unknown-only payloads, invalid field types, length limits, partial updates, protected-field filtering and User schema constraints.
 
 Run `npm test` from the `server` directory.
-
-The added tests exercise the Mongoose User schema without requiring a database. The authenticated PATCH route has been reviewed, but an end-to-end authenticated route test has not been run.
-
-## Scope
-
-Authentication and profiles only. Avatar changes remain restricted to the dedicated authenticated upload endpoint.
