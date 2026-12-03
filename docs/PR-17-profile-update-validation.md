@@ -20,9 +20,9 @@ Harden the authenticated profile update endpoint so malformed payloads and inval
 
 ## Verification
 
-Run `npm test` from the `server` directory.
+The profile route tests cover missing and malformed bodies, non-object bodies, empty and unknown-only updates, invalid name/bio/location values, and a valid partial update including its response shape. They authenticate with a signed test cookie and stub the user model, so they do not require a database.
 
-The added tests exercise the Mongoose User schema without requiring a database. The authenticated PATCH route has been reviewed, but an end-to-end authenticated route test has not been run.
+Run `npm test` from the repository root to execute the complete server suite.
 
 ## Scope
 
