@@ -32,6 +32,7 @@ import {
   optionalAuth,
 } from "../middleware/authMiddleware.js";
 import { requireAdmin } from "../middleware/roleMiddleware.js";
+import { buildProfileUpdate } from "../utils/profileUpdate.js";
 
 // -----------------------------------------------------------------------------
 // ROUTER AND SHARED API HELPERS
@@ -348,28 +349,23 @@ router.patch(
   "/users/me",
   protect,
   asyncRoute(async (req, res) => {
-    // Only these fields are permitted through this profile update endpoint.
-    const allowed = {
-      name: 1,
-      bio: 1,
-      location: 1,
-    };
+    const result = buildProfileUpdate(req.body);
 
-    const update = {};
-
-    for (const key of Object.keys(allowed)) {
-      if (req.body[key] !== undefined) {
-        update[key] = req.body[key];
-      }
+    if (!result.ok) {
+      return fail(res, 400, result.message);
     }
 
     const user = await User.findByIdAndUpdate(
       req.user.id,
-      update,
+      result.update,
       { new: true, runValidators: true }
     ).select("-password");
 
-    ok(res, { user });
+    if (!user) {
+      return fail(res, 404, "User account not found.");
+    }
+
+    return ok(res, { user });
   })
 );
 
