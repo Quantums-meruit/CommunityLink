@@ -1,13 +1,5 @@
 node_modules/
-**/node_modules/
-dist/
-coverage/
 .env
-.env.*
-!.env.example
-*.log
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
-.communitylink_cookies.txt
+dist/
+server/.env
+server/node_modules/
