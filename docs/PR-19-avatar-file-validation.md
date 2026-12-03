@@ -1,20 +1,24 @@
-# PR #19: Avatar file validation
+# PR #19: Avatar MIME and signature validation
 
 ## Purpose
 
-Ensure profile image uploads contain bytes matching their declared JPEG, PNG or WebP format before sending them to Cloudinary.
+Reject avatar uploads whose declared JPEG, PNG or WebP MIME type does not match the file's leading signature bytes.
 
 ## Changes
 
-- Validate JPEG, PNG and WebP file signatures.
-- Reject MIME/signature mismatches and truncated or non-buffer input.
-- Keep the existing Multer MIME allowlist, 5 MB limit and single-file limit.
-- Add focused tests for supported signatures and invalid inputs.
+- Keep the JPEG, PNG and WebP MIME allowlist.
+- Compare uploaded buffer signatures with the declared MIME type before forwarding the upload.
+- Preserve the existing one-file and 5 MB limits.
+- Persist the avatar URL only after Cloudinary successfully processes the image and returns a secure URL.
 
-## Verification
+## Validation boundary
 
-Run `npm test` from the `server` directory. The tests have been added but have not yet been executed in this environment.
+A signature check is not a complete image decoder. This PR does not claim to prove that a file is complete or decodable before it reaches Cloudinary. Cloudinary performs full image processing; the application updates the profile only after that operation succeeds.
 
-## Scope
+## Tests
 
-Authentication and profiles only. No changes to other modules.
+- Matching JPEG, PNG and WebP signatures.
+- MIME/signature mismatches.
+- Unsupported MIME types and non-buffer input.
+
+Run `npm test` from the `server` directory.
