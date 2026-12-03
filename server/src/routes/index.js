@@ -32,6 +32,7 @@ import {
   optionalAuth,
 } from "../middleware/authMiddleware.js";
 import { requireAdmin } from "../middleware/roleMiddleware.js";
+import { buildProfileUpdate } from "../utils/profileUpdate.js";
 
 // -----------------------------------------------------------------------------
 // ROUTER AND SHARED API HELPERS
@@ -348,52 +349,23 @@ router.patch(
   "/users/me",
   protect,
   asyncRoute(async (req, res) => {
-    if (
-      !req.body ||
-      typeof req.body !== "object" ||
-      Array.isArray(req.body)
-    ) {
-      return fail(res, 400, "A profile update object is required.");
-    }
+    const result = buildProfileUpdate(req.body);
 
-    const update = {};
-    const { name, bio, location } = req.body;
-
-    if (name !== undefined) {
-      if (typeof name !== "string" || !name.trim() || name.trim().length > 80) {
-        return fail(res, 400, "Name must be between 1 and 80 characters.");
-      }
-
-      update.name = name.trim();
-    }
-
-    if (bio !== undefined) {
-      if (typeof bio !== "string" || bio.length > 500) {
-        return fail(res, 400, "Bio must be a string of at most 500 characters.");
-      }
-
-      update.bio = bio;
-    }
-
-    if (location !== undefined) {
-      if (typeof location !== "string") {
-        return fail(res, 400, "Location must be a string.");
-      }
-
-      update.location = location;
-    }
-
-    if (!Object.keys(update).length) {
-      return fail(res, 400, "At least one valid profile field is required.");
+    if (!result.ok) {
+      return fail(res, 400, result.message);
     }
 
     const user = await User.findByIdAndUpdate(
       req.user.id,
-      update,
+      result.update,
       { new: true, runValidators: true }
     ).select("-password");
 
-    ok(res, { user });
+    if (!user) {
+      return fail(res, 404, "User account not found.");
+    }
+
+    return ok(res, { user });
   })
 );
 
