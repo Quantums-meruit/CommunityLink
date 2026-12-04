@@ -1482,7 +1482,12 @@ router.get(
     const filter = {
       status: "approved",
       ...(req.query.category
-        ? { category: req.query.category }
+        ? {
+            category: {
+              $regex: `^${escapeRegex(req.query.category)}$`,
+              $options: "i",
+            },
+          }
         : {}),
       ...(req.query.search
         ? {
@@ -1513,14 +1518,77 @@ router.post(
   "/businesses",
   protect,
   asyncRoute(async (req, res) => {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return fail(res, 400, "Submit a business listing object.");
+    }
+
     const { name, description, category } = req.body;
 
-    if (!name || !description || !category) {
+    if (
+      [name, description, category].some(
+        (value) => typeof value !== "string" || !value.trim()
+      )
+    ) {
       return fail(res, 400, "Name, description and category are required.");
     }
 
+    const listingFields = [
+      "name",
+      "description",
+      "category",
+      "location",
+      "contactEmail",
+      "phone",
+      "website",
+      "image",
+    ];
+    const listing = {};
+
+    for (const field of listingFields) {
+      const value = req.body[field];
+      if (value === undefined || value === null) {
+        continue;
+      }
+      if (typeof value !== "string") {
+        return fail(res, 400, `${field} must be a string.`);
+      }
+      listing[field] = value.trim();
+    }
+
+    if (
+      listing.name.length > 160 ||
+      listing.description.length > 3000 ||
+      listing.category.length > 100 ||
+      (listing.location && listing.location.length > 160) ||
+      (listing.contactEmail && listing.contactEmail.length > 254) ||
+      (listing.phone && listing.phone.length > 40) ||
+      (listing.website && listing.website.length > 2048) ||
+      (listing.image && listing.image.length > 2048)
+    ) {
+      return fail(res, 400, "One or more business listing fields are too long.");
+    }
+
+    if (
+      listing.contactEmail &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(listing.contactEmail)
+    ) {
+      return fail(res, 400, "Enter a valid contact email address.");
+    }
+
+    if (listing.website) {
+      let website;
+      try {
+        website = new URL(listing.website);
+      } catch {
+        return fail(res, 400, "Enter a valid website URL.");
+      }
+      if (!["http:", "https:"].includes(website.protocol)) {
+        return fail(res, 400, "Website URL must use HTTP or HTTPS.");
+      }
+    }
+
     const business = await Business.create({
-      ...req.body,
+      ...listing,
       createdBy: req.user.id,
       status: "pending",
     });
@@ -1619,6 +1687,14 @@ router.patch(
   protect,
   requireAdmin,
   asyncRoute(async (req, res) => {
+    if (
+      !["pending", "approved", "rejected", "suspended"].includes(
+        req.body?.status
+      )
+    ) {
+      return fail(res, 400, "Choose a valid business listing status.");
+    }
+
     const business = await Business.findByIdAndUpdate(
       req.params.id,
       { status: req.body.status },
