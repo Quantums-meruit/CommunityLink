@@ -23,6 +23,6 @@
 #### Week 12
 - **Work completed:** Improved the in-app notifications page and documented its API.
 - **Branch:** `feature/notifications`
-- **PRs I opened:** Not opened yet.
+- **PRs I opened:** [#21 — Improve in-app notifications](https://github.com/Quantums-meruit/CommunityLink/pull/21) (open; not yet merged).
 - **PRs I reviewed:** None recorded.
 - **Issues I closed:** None recorded.
