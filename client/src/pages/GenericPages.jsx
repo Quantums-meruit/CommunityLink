@@ -229,7 +229,19 @@ function Detail({ resource, endpoint }) {
 
         {resource === "community" && user && <JoinButton id={id} />}
         {resource === "event" && user && <RegisterButton id={id} />}
-        {resource === "opportunity" && user && <ApplyButton id={id} />}
+        {resource === "opportunity" &&
+  user &&
+  (String(item.createdBy?._id || item.createdBy) ===
+  String(user._id || user.id) ? (
+    <Link
+      className="button button-primary"
+      to={`/opportunities/${id}/applications`}
+    >
+      Manage Applications
+    </Link>
+  ) : (
+    <ApplyButton id={id} />
+  ))}
       </article>
 
       {resource === "community" && <CommunityFeed id={id} />}
@@ -667,4 +679,96 @@ export function AdminDashboard() {
 
 export function NotFound() {
   return <section><h1>Page not found</h1><p>Sorry, this page does not exist.</p></section>;
+}
+
+export function OpportunityApplications() {
+  const { id } = useParams();
+  const [applications, setApplications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [updatingId, setUpdatingId] = useState("");
+
+  useEffect(() => {
+    api
+      .get(`/opportunities/${id}/applications`)
+      .then((response) => {
+        const payload = unwrapData(response);
+        setApplications(
+          Array.isArray(payload.applications) ? payload.applications : []
+        );
+      })
+      .catch((err) => setError(err.message || "Failed to load applications."))
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  const handleStatusChange = async (applicationId, status) => {
+    setUpdatingId(applicationId);
+    setError("");
+
+    try {
+      const response = await api.patch(
+        `/applications/${applicationId}/status`,
+        { status }
+      );
+
+      const payload = unwrapData(response);
+
+      setApplications((current) =>
+        current.map((application) =>
+          application._id === applicationId
+            ? { ...application, ...payload.application }
+            : application
+        )
+      );
+    } catch (err) {
+      setError(err.message || "Failed to update application status.");
+    } finally {
+      setUpdatingId("");
+    }
+  };
+
+  if (loading) return <Loading label="Loading applications..." />;
+
+  return (
+    <section className="page-section">
+      <h1>Opportunity Applications</h1>
+
+      {error && <ErrorMessage message={error} />}
+
+      {applications.length === 0 ? (
+        <EmptyState message="No applications have been submitted yet." />
+      ) : (
+        <div className="resource-list">
+          {applications.map((application) => (
+            <article className="resource-card" key={application._id}>
+              <h3>{application.applicant?.name || "Applicant"}</h3>
+
+              <p>{application.applicant?.email}</p>
+              <p>{application.message || "No application message provided."}</p>
+              <p>
+                Status: <strong>{application.status}</strong>
+              </p>
+
+              <div className="application-actions">
+                {["reviewing", "accepted", "rejected"].map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    disabled={updatingId === application._id}
+                    onClick={() =>
+                      handleStatusChange(application._id, status)
+                    }
+                  >
+                    {updatingId === application._id
+                      ? "Updating..."
+                      : `Mark ${status}`}
+                  </button>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
 }
