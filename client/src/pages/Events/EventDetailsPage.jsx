@@ -23,6 +23,7 @@ export default function EventDetailsPage() {
   const { id } = useParams();
   const { user } = useAuth();
   const [eventItem, setEventItem] = useState(null);
+  const [myRegistration, setMyRegistration] = useState(null);
   const [registrations, setRegistrations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -38,8 +39,19 @@ export default function EventDetailsPage() {
       const payload = unwrapData(response);
       const nextEvent = payload.event || payload.item || payload || null;
       setEventItem(nextEvent?._id || nextEvent?.title ? nextEvent : null);
+      setMyRegistration(payload.registration || null);
 
-      if (user && nextEvent?._id) {
+      const eventCreatorId =
+        nextEvent?.createdBy?._id ||
+        nextEvent?.createdBy?.id ||
+        nextEvent?.createdBy;
+      const canViewRegistrations =
+        user &&
+        ((eventCreatorId &&
+          String(eventCreatorId) === String(user._id || user.id)) ||
+          user.globalRole === "admin");
+
+      if (canViewRegistrations && nextEvent?._id) {
         try {
           const regResponse = await getEventRegistrations(id);
           const regPayload = unwrapData(regResponse);
@@ -47,8 +59,9 @@ export default function EventDetailsPage() {
             ? regPayload
             : regPayload.registrations || regPayload.items || [];
           setRegistrations(list);
-        } catch {
+        } catch (registrationError) {
           setRegistrations([]);
+          setError(registrationError.message);
         }
       } else {
         setRegistrations([]);
@@ -70,9 +83,18 @@ export default function EventDetailsPage() {
   const isOwner = Boolean(
     currentUserId &&
       ((creatorId && String(creatorId) === String(currentUserId)) ||
-        user?.role === "admin")
+      user?.globalRole === "admin")
   );
   const isCancelled = eventItem?.status === "cancelled";
+  const registrationOpen =
+    eventItem?.status === "upcoming" &&
+    new Date(eventItem.startsAt).getTime() > Date.now();
+  const canRegister =
+    registrationOpen &&
+    (!myRegistration ||
+      myRegistration.status === "cancelled");
+  const canCancelRegistration =
+    registrationOpen && myRegistration?.status === "registered";
 
   async function handleRegister() {
     setBusy(true);
@@ -153,27 +175,29 @@ export default function EventDetailsPage() {
 
         {user ? (
           <div className="detail-actions">
-            {!isCancelled && (
-              <>
-                <button
-                  type="button"
-                  className="button button-primary"
-                  disabled={busy}
-                  onClick={handleRegister}
-                >
-                  {busy ? "Working…" : "Register for event"}
-                </button>
-                <button
-                  type="button"
-                  className="button"
-                  disabled={busy}
-                  onClick={handleCancelRegistration}
-                >
-                  Cancel registration
-                </button>
-              </>
+            {canRegister && (
+              <button
+                type="button"
+                className="button button-primary"
+                disabled={busy}
+                onClick={handleRegister}
+              >
+                {busy ? "Working…" : "Register for event"}
+              </button>
             )}
-
+            {canCancelRegistration && (
+              <button
+                type="button"
+                className="button"
+                disabled={busy}
+                onClick={handleCancelRegistration}
+              >
+                Cancel registration
+              </button>
+            )}
+            {myRegistration?.status === "registered" && (
+              <p role="status">You are registered for this event.</p>
+            )}
             {isOwner && !isCancelled && (
               <button
                 type="button"
