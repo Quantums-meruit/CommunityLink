@@ -11,6 +11,7 @@
 | Magdalene Wanyeki| [@MagdaleneWanyeki](https://github.com/MagdaleneWanyeki) | Frontend Foundation & UI |  Reusable PostCard component with props, PostsList with useEffect data fetching, SearchPosts with live titlltering, and HomePage and AboutPage with React Router navigation |
 | Calvin Mutungi | [@CalvinMutungi](https://github.com/CalvinMutungi) | Events and registrations | Audited events/registrations module endpoints and frontend integration, and added `Event` and `EventRegistration` unit tests |
 main
+| Justin Keya | [JustinKeya] (https://github.com/justinpk561-cyber) | Opportunities module | including opportunity routes, API integration, and related backend functionality |
 
 ## Weekly Log
 
