@@ -70,5 +70,9 @@ Deploy `client/` to Vercel and `server/` to Render; use MongoDB Atlas and Cloudi
 ## Team ownership
 The nine-member allocation and shared-file ownership rules remain in the project specification. The central API router provides a consistent integration surface; module owners should review and take ownership of their assigned modules before merging feature branches.
 
+## Full project documentation
+
+The current implementation is documented in the [CommunityLink As-Built Project Documentation](./docs/15-as-built-project-documentation.md). It describes the current architecture, implemented features, frontend routes, API endpoints, data models, authentication, deployment, automated checks, limitations and release acceptance checklist. This is the implementation record for the recovery branch; it does not claim that all originally proposed features or live production checks are complete.
+
 ## Project status
 This is an implementation baseline, not a claim of production certification. A live MongoDB instance, configured secrets, real user testing, deployment settings, and the team's review of module ownership are still required before final submission.
