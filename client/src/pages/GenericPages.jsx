@@ -176,6 +176,7 @@ function Detail({ resource, endpoint }) {
   const { id } = useParams();
   const { user } = useAuth();
   const [item, setItem] = useState(null);
+  const [membership, setMembership] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -194,6 +195,7 @@ function Detail({ resource, endpoint }) {
           null;
 
         setItem(nextItem);
+        setMembership(payload.membership || null);
       } catch (e) {
         setError(e.message);
       } finally {
@@ -227,21 +229,26 @@ function Detail({ resource, endpoint }) {
           {item.location ? ` · ${item.location}` : ""}
         </div>
 
-        {resource === "community" && user && <JoinButton id={id} />}
+        {resource === "community" && user && (
+          <JoinButton id={id} onJoined={setMembership} />
+        )}
         {resource === "event" && user && <RegisterButton id={id} />}
         {resource === "opportunity" && user && <ApplyButton id={id} />}
       </article>
 
-      {resource === "community" && <CommunityFeed id={id} />}
+      {resource === "community" && (
+        <CommunityFeed id={id} membership={membership} />
+      )}
     </>
   );
 }
 
-function CommunityFeed({ id }) {
+function CommunityFeed({ id, membership }) {
   const { user } = useAuth();
   const [posts, setPosts] = useState([]);
   const [content, setContent] = useState("");
   const [error, setError] = useState("");
+  const canPublish = Boolean(user) && (membership?.status === "active" || user.globalRole === "admin");
 
   async function refresh() {
     try {
@@ -273,20 +280,23 @@ function CommunityFeed({ id }) {
     <section className="feed-section">
       <h2>Community feed</h2>
 
-      {user ? (
+      {canPublish ? (
         <form onSubmit={publish} className="post-composer">
           <textarea
             rows="3"
             required
+            aria-label="Write a community post"
             placeholder="Share something with this community…"
             value={content}
             onChange={(e) => setContent(e.target.value)}
           />
           <button className="button button-primary">Publish post</button>
         </form>
+      ) : user ? (
+        <p>Join this community before publishing a post.</p>
       ) : (
         <p>
-          <Link to="/login">Sign in</Link> to publish posts and comments.
+          <Link to="/login">Sign in</Link> to join the conversation.
         </p>
       )}
 
@@ -301,32 +311,44 @@ function CommunityFeed({ id }) {
 
 function PostItem({ post }) {
   const { user } = useAuth();
-  const [comments, setComments] = useState([]);
+  const [comments, setComments] = useState(post.comments || []);
   const [draft, setDraft] = useState("");
   const [message, setMessage] = useState("");
-
-  useEffect(() => {
-    api
-      .get(`/posts/${post._id}/comments`)
-      .then((response) => {
-        const payload = unwrapData(response);
-        setComments(Array.isArray(payload.comments) ? payload.comments : []);
-      })
-      .catch((requestError) => setMessage(requestError.message));
-  }, [post._id]);
+  const [liked, setLiked] = useState(() => Boolean(user && post.likes?.some((userId) => String(userId) === String(user.id))));
+  const [likeCount, setLikeCount] = useState(post.likes?.length || 0);
+  const [likeBusy, setLikeBusy] = useState(false);
 
   async function comment(e) {
     e.preventDefault();
 
     try {
-      await api.post(`/posts/${post._id}/comments`, { content: draft });
-      setDraft("");
-
-      const response = await api.get(`/posts/${post._id}/comments`);
+      const response = await api.post(`/posts/${post._id}/comments`, { content: draft });
       const payload = unwrapData(response);
-      setComments(Array.isArray(payload.comments) ? payload.comments : []);
+      if (payload.comment) {
+        setComments((current) => [...current, payload.comment]);
+      }
+      setDraft("");
     } catch (e) {
       setMessage(e.message);
+    }
+  }
+
+  async function toggleLike() {
+    if (likeBusy) return;
+    setLikeBusy(true);
+    setMessage("");
+
+    try {
+      const response = liked
+        ? await api.delete(`/posts/${post._id}/like`)
+        : await api.post(`/posts/${post._id}/like`);
+      const payload = unwrapData(response);
+      setLiked(Boolean(payload.liked));
+      setLikeCount(Number(payload.likeCount) || 0);
+    } catch (requestError) {
+      setMessage(requestError.message);
+    } finally {
+      setLikeBusy(false);
     }
   }
 
@@ -347,7 +369,19 @@ function PostItem({ post }) {
       <p>{post.content}</p>
 
       {user && (
-        <button className="button button-quiet" onClick={report}>
+        <button
+          className="button button-quiet"
+          type="button"
+          aria-pressed={liked}
+          disabled={likeBusy}
+          onClick={toggleLike}
+        >
+          {likeBusy ? "Updating…" : liked ? "Unlike" : "Like"} ({likeCount})
+        </button>
+      )}
+
+      {user && (
+        <button className="button button-quiet" type="button" onClick={report}>
           Report post
         </button>
       )}
@@ -356,6 +390,7 @@ function PostItem({ post }) {
         <form onSubmit={comment} className="comment-form">
           <input
             required
+            aria-label="Write a comment"
             placeholder="Write a comment…"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -364,7 +399,7 @@ function PostItem({ post }) {
         </form>
       )}
 
-      {message && <p>{message}</p>}
+      {message && <p role="status" aria-live="polite">{message}</p>}
 
       {comments.map((commentItem) => (
         <p className="comment" key={commentItem._id}>
@@ -376,7 +411,7 @@ function PostItem({ post }) {
   );
 }
 
-function JoinButton({ id }) {
+function JoinButton({ id, onJoined }) {
   const [msg, setMsg] = useState("");
 
   return (
@@ -389,6 +424,7 @@ function JoinButton({ id }) {
             .then((response) => {
               const payload = unwrapData(response);
               const status = payload.membership?.status || "active";
+              onJoined?.(payload.membership || null);
               setMsg(
                 status === "pending"
                   ? "Request sent for approval."

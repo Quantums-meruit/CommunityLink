@@ -26,7 +26,7 @@ The repository keeps its existing `client/` and `server/` directory names to avo
 - MongoDB Atlas connection string or local MongoDB
 
 ## Setup
-1. Install dependencies from the repository root: `npm install`. This regenerates a fresh `package-lock.json`; the uploaded lockfile was omitted because its workspace metadata did not match the root package manifest.
+1. Install the exact dependency versions from the repository root: `npm ci`.
 2. Copy `client/.env.example` to `client/.env` and `server/.env.example` to `server/.env`.
 3. Set `MONGODB_URI`, a randomly generated `JWT_SECRET` of at least 32 characters, and `CLIENT_URL`. Never commit `.env` files.
 4. Start the API and frontend in separate terminals:
@@ -51,7 +51,7 @@ API base: http://localhost:5000/api/v1
 Register the intended administrator first, then run `npm run promote-admin -- admin@example.com` from `server/`. This requires a working `server/.env` and MongoDB connection.
 
 ## API overview
-All application endpoints are under `/api/v1`; legacy `/api` remains available for compatibility. Health checks are `/api/health` and `/api/ready`. Core resources include auth, profiles, communities/memberships, posts/comments, events/registrations, businesses, opportunities/applications, reports, notifications and administration.
+All application endpoints are under `/api/v1`; legacy `/api` remains available for compatibility. Health checks are `/api/health` and `/api/ready`. Core resources include auth, profiles, communities/memberships, posts/comments/likes, events/registrations, businesses, opportunities/applications, reports, notifications and administration.
 
 ## Authentication and security
 - Passwords are hashed with bcryptjs.
@@ -62,13 +62,17 @@ All application endpoints are under `/api/v1`; legacy `/api` remains available f
 - The API enforces resource ownership and server-side role checks.
 
 ## Testing
-Run `npm test` for backend tests and `npm run build` for the frontend production build. Test end-to-end workflows with a configured MongoDB database before deployment. Local checks do not replace production cookie, CORS, database and authorization checks.
+Run `npm test` for backend tests and `npm run build` for the frontend production build. The community feed returns comments with each paginated post batch to avoid one comments request per post. Test end-to-end workflows with a configured MongoDB database before deployment. Local checks do not replace production cookie, CORS, database and authorization checks.
 
 ## Deployment
 Deploy `client/` to Vercel and `server/` to Render; use MongoDB Atlas and Cloudinary for avatars. Follow the [deployment guide](./docs/13-deployment-guide.md) for service settings, environment variables, cookies, and production verification. Never commit real secrets or put them in `VITE_*` variables.
 
 ## Team ownership
 The nine-member allocation and shared-file ownership rules remain in the project specification. The central API router provides a consistent integration surface; module owners should review and take ownership of their assigned modules before merging feature branches.
+
+## Full project documentation
+
+The current implementation is documented in the [CommunityLink As-Built Project Documentation](./docs/15-as-built-project-documentation.md). It describes the current architecture, implemented features, frontend routes, API endpoints, data models, authentication, deployment, automated checks, limitations and release acceptance checklist. This is the implementation record for the recovery branch; it does not claim that all originally proposed features or live production checks are complete.
 
 ## Project status
 This is an implementation baseline, not a claim of production certification. A live MongoDB instance, configured secrets, real user testing, deployment settings, and the team's review of module ownership are still required before final submission.
