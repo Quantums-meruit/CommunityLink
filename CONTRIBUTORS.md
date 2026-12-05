@@ -7,7 +7,10 @@
 | Evans Wairimu | [@WairimuEvans](https://github.com/WairimuEvans) | Authentication and profiles | Registration validation, profile update security, shared profile state synchronisation |
 | Claire Gakuru | [@gakuruclaire39-cmd](https://github.com/gakuruclaire39-cmd) | Communication (in-app notifications) | Notification list with read/unread states, individual and bulk mark-as-read actions, loading/error/empty states, and notification API documentation |
 | Grace Wambui | [@gracewambui0432](https://github.com/gracewambui0432) | Business directory | Public business search and category filtering, business details and submissions, validation, and administrator approval/rejection |
+ |Joseph Kinyanjui| [@Quantums-meruit](https://github.com/Quantums-meruit)
+| Magdalene Wanyeki| [@MagdaleneWanyeki](https://github.com/MagdaleneWanyeki) | Frontend Foundation & UI |  Reusable PostCard component with props, PostsList with useEffect data fetching, SearchPosts with live titlltering, and HomePage and AboutPage with React Router navigation |
 | Calvin Mutungi | [@CalvinMutungi](https://github.com/CalvinMutungi) | Events and registrations | Audited events/registrations module endpoints and frontend integration, and added `Event` and `EventRegistration` unit tests |
+main
 
 ## Weekly Log
 
@@ -34,6 +37,18 @@
 #### Week 12
 - **Work completed:** Improved the in-app notifications page and documented its API.
 - **Branch:** `feature/notifications`
+
+- **PRs I opened:** [#21 — Improve in-app notifications](https://github.com/Quantums-meruit/CommunityLink/pull/21) (merged).
+- **PRs I reviewed:** https://github.com/Quantums-meruit/CommunityLink/pull/22
+- **Issues I closed:** None recorded.
+
+### Magdalene Wanyeki
+
+### Week 12
+- **Work completed:** Frontend Foundation & UI
+- ** Branch:** `feature/frontend-foundation`
+- v**PRs I opened:** [#18 — feature/frontend-foundation](https://github.com/Quantums-meruit/CommunityLink/pull/18) (merged).
+
 - **PRs I opened:** [#21 — Improve in-app notifications](
 
 ### Calvin Mutungi
@@ -42,6 +57,7 @@
 - **Work completed:** Audited the events and registrations backend routes and frontend integration, and added unit tests covering `Event` and `EventRegistration` model validation and unique indexing.
 - **Branch:** `feature/asg-events`
 - **PRs I opened:** Pending (opening from `feature/asg-events`).
+ main
 - **PRs I reviewed:** None recorded.
 - **Issues I closed:** None recorded.
 
