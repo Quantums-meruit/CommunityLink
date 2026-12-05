@@ -285,6 +285,7 @@ function CommunityFeed({ id, membership }) {
           <textarea
             rows="3"
             required
+            aria-label="Write a community post"
             placeholder="Share something with this community…"
             value={content}
             onChange={(e) => setContent(e.target.value)}
@@ -310,33 +311,23 @@ function CommunityFeed({ id, membership }) {
 
 function PostItem({ post }) {
   const { user } = useAuth();
-  const [comments, setComments] = useState([]);
+  const [comments, setComments] = useState(post.comments || []);
   const [draft, setDraft] = useState("");
   const [message, setMessage] = useState("");
   const [liked, setLiked] = useState(() => Boolean(user && post.likes?.some((userId) => String(userId) === String(user.id))));
   const [likeCount, setLikeCount] = useState(post.likes?.length || 0);
   const [likeBusy, setLikeBusy] = useState(false);
 
-  useEffect(() => {
-    api
-      .get(`/posts/${post._id}/comments`)
-      .then((response) => {
-        const payload = unwrapData(response);
-        setComments(Array.isArray(payload.comments) ? payload.comments : []);
-      })
-      .catch((requestError) => setMessage(requestError.message));
-  }, [post._id]);
-
   async function comment(e) {
     e.preventDefault();
 
     try {
-      await api.post(`/posts/${post._id}/comments`, { content: draft });
-      setDraft("");
-
-      const response = await api.get(`/posts/${post._id}/comments`);
+      const response = await api.post(`/posts/${post._id}/comments`, { content: draft });
       const payload = unwrapData(response);
-      setComments(Array.isArray(payload.comments) ? payload.comments : []);
+      if (payload.comment) {
+        setComments((current) => [...current, payload.comment]);
+      }
+      setDraft("");
     } catch (e) {
       setMessage(e.message);
     }
@@ -390,7 +381,7 @@ function PostItem({ post }) {
       )}
 
       {user && (
-        <button className="button button-quiet" onClick={report}>
+        <button className="button button-quiet" type="button" onClick={report}>
           Report post
         </button>
       )}
@@ -399,6 +390,7 @@ function PostItem({ post }) {
         <form onSubmit={comment} className="comment-form">
           <input
             required
+            aria-label="Write a comment"
             placeholder="Write a comment…"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -407,7 +399,7 @@ function PostItem({ post }) {
         </form>
       )}
 
-      {message && <p>{message}</p>}
+      {message && <p role="status" aria-live="polite">{message}</p>}
 
       {comments.map((commentItem) => (
         <p className="comment" key={commentItem._id}>
