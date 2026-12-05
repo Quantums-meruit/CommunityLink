@@ -4,7 +4,7 @@
 
 | Name | GitHub | Role | Contributions |
 |------|--------|------|---------------|
-| Evans Wairimu | [@WairimuEvans](https://github.com/WairimuEvans) | Authentication and profiles | Registration validation, profile update security, shared profile state synchronisation |
+| Evans Wairimu | [@WairimuEvans]([https://github.com/WairimuEvans](https://wairimuevans.github.io/WairimuEvans/)) | Authentication and profiles | Registration validation, profile update security, shared profile state synchronisation |
 | Claire Gakuru | [@gakuruclaire39-cmd](https://github.com/gakuruclaire39-cmd) | Communication (in-app notifications) | Notification list with read/unread states, individual and bulk mark-as-read actions, loading/error/empty states, and notification API documentation |
 | Grace Wambui | [@gracewambui0432](https://github.com/gracewambui0432) | Business directory | Public business search and category filtering, business details and submissions, validation, and administrator approval/rejection |
  |Joseph Kinyanjui| [@Quantums-meruit](https://github.com/Quantums-meruit)
