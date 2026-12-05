@@ -4,7 +4,12 @@ import { useEffect, useState } from "react";
 import api from "../services/api";
 import ResourceList from "../components/common/ResourceList";
 import ResourceForm from "../components/forms/ResourceForm";
-import { ErrorMessage, Loading } from "../components/common/Feedback";
+import {
+  EmptyState,
+  ErrorMessage,
+  Loading,
+} from "../components/common/Feedback";
+import formatDate from "../utils/formatDate";
 
 // This module centralizes the generic CRUD/list patterns for the app's content
 // types. Each exported page component provides a resource-specific configuration,
@@ -488,25 +493,131 @@ export function Applications() {
 
 export function Notifications() {
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [busyIds, setBusyIds] = useState(() => new Set());
+  const [markingAll, setMarkingAll] = useState(false);
 
   useEffect(() => {
-    api
-      .get("/notifications")
-      .then((response) => {
+    let active = true;
+
+    async function loadNotifications() {
+      try {
+        const response = await api.get("/notifications");
         const payload = unwrapData(response);
-        setItems(Array.isArray(payload.notifications) ? payload.notifications : []);
-      })
-      .catch(() => {});
+        if (active) {
+          setItems(
+            Array.isArray(payload.notifications) ? payload.notifications : [],
+          );
+        }
+      } catch (requestError) {
+        if (active) {
+          setError(requestError.message || "Unable to load notifications.");
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadNotifications();
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const unreadCount = items.filter((notification) => !notification.isRead).length;
+
+  async function markAsRead(id) {
+    setError("");
+    setBusyIds((current) => new Set(current).add(id));
+
+    try {
+      await api.patch(`/notifications/${id}/read`);
+      setItems((current) =>
+        current.map((notification) =>
+          notification._id === id
+            ? { ...notification, isRead: true }
+            : notification,
+        ),
+      );
+    } catch (requestError) {
+      setError(requestError.message || "Unable to mark the notification as read.");
+    } finally {
+      setBusyIds((current) => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      });
+    }
+  }
+
+  async function markAllAsRead() {
+    setError("");
+    setMarkingAll(true);
+
+    try {
+      await api.patch("/notifications/read-all");
+      setItems((current) =>
+        current.map((notification) => ({ ...notification, isRead: true })),
+      );
+    } catch (requestError) {
+      setError(requestError.message || "Unable to mark notifications as read.");
+    } finally {
+      setMarkingAll(false);
+    }
+  }
 
   return (
     <section>
-      <h1>Notifications</h1>
-      {items.map((notification) => (
-        <article className="list-row" key={notification._id}>
-          <span>{notification.message}</span>
-        </article>
-      ))}
+      <div className="page-heading">
+        <div>
+          <h1>Notifications</h1>
+          <p>You have {unreadCount} unread notification{unreadCount === 1 ? "" : "s"}.</p>
+        </div>
+        <button
+          className="button button-primary"
+          type="button"
+          onClick={markAllAsRead}
+          disabled={loading || markingAll || unreadCount === 0}
+        >
+          {markingAll ? "Updating…" : "Mark all as read"}
+        </button>
+      </div>
+      <ErrorMessage>{error}</ErrorMessage>
+      {loading ? (
+        <Loading />
+      ) : items.length === 0 ? (
+        error ? null : (
+          <EmptyState
+            title="You're all caught up"
+            text="New community updates will appear here."
+          />
+        )
+      ) : (
+        items.map((notification) => (
+          <article className="list-row" key={notification._id}>
+            <div>
+              <strong>{notification.message}</strong>
+              <p>{formatDate(notification.createdAt)}</p>
+            </div>
+            <div>
+              <span>{notification.isRead ? "Read" : "Unread"}</span>
+              {!notification.isRead && (
+                <button
+                  className="button"
+                  type="button"
+                  onClick={() => markAsRead(notification._id)}
+                  disabled={markingAll || busyIds.has(notification._id)}
+                >
+                  {busyIds.has(notification._id) ? "Updating…" : "Mark as read"}
+                </button>
+              )}
+            </div>
+          </article>
+        ))
+      )}
     </section>
   );
 }
