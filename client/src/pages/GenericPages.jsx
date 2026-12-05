@@ -176,6 +176,7 @@ function Detail({ resource, endpoint }) {
   const { id } = useParams();
   const { user } = useAuth();
   const [item, setItem] = useState(null);
+  const [membership, setMembership] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -194,6 +195,7 @@ function Detail({ resource, endpoint }) {
           null;
 
         setItem(nextItem);
+        setMembership(payload.membership || null);
       } catch (e) {
         setError(e.message);
       } finally {
@@ -227,21 +229,26 @@ function Detail({ resource, endpoint }) {
           {item.location ? ` · ${item.location}` : ""}
         </div>
 
-        {resource === "community" && user && <JoinButton id={id} />}
+        {resource === "community" && user && (
+          <JoinButton id={id} onJoined={setMembership} />
+        )}
         {resource === "event" && user && <RegisterButton id={id} />}
         {resource === "opportunity" && user && <ApplyButton id={id} />}
       </article>
 
-      {resource === "community" && <CommunityFeed id={id} />}
+      {resource === "community" && (
+        <CommunityFeed id={id} membership={membership} />
+      )}
     </>
   );
 }
 
-function CommunityFeed({ id }) {
+function CommunityFeed({ id, membership }) {
   const { user } = useAuth();
   const [posts, setPosts] = useState([]);
   const [content, setContent] = useState("");
   const [error, setError] = useState("");
+  const canPublish = Boolean(user) && (membership?.status === "active" || user.globalRole === "admin");
 
   async function refresh() {
     try {
@@ -273,7 +280,7 @@ function CommunityFeed({ id }) {
     <section className="feed-section">
       <h2>Community feed</h2>
 
-      {user ? (
+      {canPublish ? (
         <form onSubmit={publish} className="post-composer">
           <textarea
             rows="3"
@@ -284,9 +291,11 @@ function CommunityFeed({ id }) {
           />
           <button className="button button-primary">Publish post</button>
         </form>
+      ) : user ? (
+        <p>Join this community before publishing a post.</p>
       ) : (
         <p>
-          <Link to="/login">Sign in</Link> to publish posts and comments.
+          <Link to="/login">Sign in</Link> to join the conversation.
         </p>
       )}
 
@@ -304,6 +313,9 @@ function PostItem({ post }) {
   const [comments, setComments] = useState([]);
   const [draft, setDraft] = useState("");
   const [message, setMessage] = useState("");
+  const [liked, setLiked] = useState(() => Boolean(user && post.likes?.some((userId) => String(userId) === String(user.id))));
+  const [likeCount, setLikeCount] = useState(post.likes?.length || 0);
+  const [likeBusy, setLikeBusy] = useState(false);
 
   useEffect(() => {
     api
@@ -330,6 +342,25 @@ function PostItem({ post }) {
     }
   }
 
+  async function toggleLike() {
+    if (likeBusy) return;
+    setLikeBusy(true);
+    setMessage("");
+
+    try {
+      const response = liked
+        ? await api.delete(`/posts/${post._id}/like`)
+        : await api.post(`/posts/${post._id}/like`);
+      const payload = unwrapData(response);
+      setLiked(Boolean(payload.liked));
+      setLikeCount(Number(payload.likeCount) || 0);
+    } catch (requestError) {
+      setMessage(requestError.message);
+    } finally {
+      setLikeBusy(false);
+    }
+  }
+
   async function report() {
     try {
       await api.post(`/posts/${post._id}/reports`, {
@@ -345,6 +376,18 @@ function PostItem({ post }) {
     <article className="feed-post">
       <p className="post-author">{post.author?.name || "Community member"}</p>
       <p>{post.content}</p>
+
+      {user && (
+        <button
+          className="button button-quiet"
+          type="button"
+          aria-pressed={liked}
+          disabled={likeBusy}
+          onClick={toggleLike}
+        >
+          {likeBusy ? "Updating…" : liked ? "Unlike" : "Like"} ({likeCount})
+        </button>
+      )}
 
       {user && (
         <button className="button button-quiet" onClick={report}>
@@ -376,7 +419,7 @@ function PostItem({ post }) {
   );
 }
 
-function JoinButton({ id }) {
+function JoinButton({ id, onJoined }) {
   const [msg, setMsg] = useState("");
 
   return (
@@ -389,6 +432,7 @@ function JoinButton({ id }) {
             .then((response) => {
               const payload = unwrapData(response);
               const status = payload.membership?.status || "active";
+              onJoined?.(payload.membership || null);
               setMsg(
                 status === "pending"
                   ? "Request sent for approval."
