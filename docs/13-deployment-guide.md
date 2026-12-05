@@ -1,53 +1,86 @@
-# Deployment guide
+# CommunityLink deployment guide
 
-This application needs a static frontend host, a Node.js API host, and a MongoDB database. GitHub Pages cannot host the Express API or database-backed authentication.
+## Application configuration
 
-## Services
+The frontend reads `VITE_API_URL`. It defaults to `/api/v1`, which the local
+Vite development server proxies to `http://localhost:5000`. In Vercel, set it
+to the Render API origin including `/api/v1`, for example
+`https://your-render-service.onrender.com/api/v1`.
 
-- **Frontend:** Vercel, project root `client/`, framework preset Vite, build command `npm run build`, output directory `dist`.
-- **API:** Render using the repository's `render.yaml` Blueprint. It sets `server/` as the service root and `/api/health` as the health check.
-- **Database:** MongoDB Atlas. Create a dedicated production database user with only the permissions the app needs; do not use a personal admin account.
-- **Avatar storage:** Cloudinary. Add its credentials to the API host so avatar uploads work after deployment.
+Authentication uses an HTTP-only cookie and cross-origin requests with
+credentials. In Render, set `CLIENT_URL` to the exact Vercel production origin
+(scheme and hostname, no path or trailing slash). Multiple origins can be
+comma-separated if preview deployments must also be allowed. The same
+allowlist is used by CORS and the API's CSRF origin check.
 
-## Deployment order
+The API uses MongoDB through `MONGODB_URI` (or the legacy `MONGO_URI`
+environment variable). Profile image upload uses Cloudinary when all three
+Cloudinary credentials are configured; without them, image upload is
+unavailable.
 
-1. Create the production MongoDB database and database user. Restrict network access to the API host where practical; do not publish the connection string.
-2. Deploy the API from the repository's `render.yaml`. Set `MONGODB_URI` and a newly generated, private `JWT_SECRET` of at least 32 characters in Render's environment settings. Never reuse the example value or commit a real secret.
-3. Configure `CLIENT_URL` in Render with the exact deployed Vercel origin, including `https://` and no trailing slash. If more than one trusted frontend origin is needed, separate origins with commas.
-4. Keep `COOKIE_SAME_SITE=none` for Vercel-to-Render cross-site requests. Production cookies are marked Secure by the API, so both services must use HTTPS. The browser must allow third-party cookies for this cross-site setup; some browser privacy settings may block them. If so, use a same-site custom domain/proxy architecture rather than weakening cookie security.
-5. Add `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` to Render to enable avatar uploads. Keep the API secret server-side only.
-6. Deploy `client/` to Vercel and set `VITE_API_URL` to `https://YOUR-RENDER-SERVICE.onrender.com/api/v1`. Vite variables are public in the built client; never place secrets in `VITE_*`.
-7. Verify `https://YOUR-RENDER-SERVICE.onrender.com/api/health` and `/api/ready`, then test registration, login, refresh/session restoration, logout, protected API requests, profile editing, avatar uploads, and one workflow from each feature area.
+## Render backend
 
-## Required API environment variables
+The root `render.yaml` configures a Node Web Service:
 
-| Variable | Value |
-|---|---|
-| `NODE_ENV` | `production` |
-| `MONGODB_URI` | Private Atlas connection string |
-| `JWT_SECRET` | New private random secret, at least 32 characters |
-| `CLIENT_URL` | Exact deployed frontend origin, such as `https://your-app.vercel.app` |
-| `COOKIE_SAME_SITE` | `none` when frontend and API are on different sites |
-| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name |
-| `CLOUDINARY_API_KEY` | Cloudinary API key |
-| `CLOUDINARY_API_SECRET` | Private Cloudinary API secret |
+- Root Directory: repository root (`.`), so npm uses the workspace lockfile.
+- Build Command: `npm ci`
+- Start Command: `npm start` (the root script starts the server workspace).
+- Health Check Path: `/api/health`
 
-Render's `render.yaml` declares these as environment settings. Add secret values through the Render dashboard; do not put real credentials in the YAML file.
+Set or confirm these environment variables in Render:
 
-## Required frontend environment variable
+- `NODE_ENV=production`
+- `MONGODB_URI`: the Atlas connection string; do not expose it to Vercel.
+- `JWT_SECRET`: generate a private random value of at least 32 characters.
+- `CLIENT_URL`: the exact Vercel origin.
+- `COOKIE_SAME_SITE=none`: required for the Vercel-to-Render cross-site
+  authentication cookie. The cookie is also marked secure in production.
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and
+  `CLOUDINARY_API_SECRET`: optional unless profile image uploads are needed.
 
-| Variable | Value |
-|---|---|
-| `VITE_API_URL` | `https://YOUR-RENDER-SERVICE.onrender.com/api/v1` |
+Render supplies `PORT`. Do not hard-code it in the dashboard. The server
+refuses to start in production without `CLIENT_URL` and a valid `JWT_SECRET`.
+In production it trusts the single reverse proxy in front of the Render web
+service so request IP-based rate limits use the originating client address.
 
-## Before inviting real users
+## Vercel frontend
 
-- Check production logs for startup errors and database connectivity.
-- Confirm CORS and state-changing request origin checks allow only the intended frontend origin(s).
-- In browser developer tools, confirm the authentication cookie is Secure, HttpOnly, and sent on API requests. Do not copy cookie values into tickets or chat.
-- Test browser privacy settings because cross-site cookies can be blocked even when the API is configured correctly.
-- Confirm Atlas backups, access controls, and network restrictions are appropriate for the data.
-- Verify uploads fail clearly when Cloudinary is unavailable and that the server still enforces image type and size limits.
-- Use a separate test environment/database for QA; do not expose production credentials to contributors.
+1. Import the repository in Vercel and set Root Directory to `client`.
+2. Select Vite as the framework. Use Install Command
+   `cd .. && npm ci --workspace=client`, Build Command `npm run build`, and
+   Output Directory `dist`. The install runs against the root workspace lockfile
+   while the build runs from Vercel's `client` project root.
+3. Set the Production environment variable
+   `VITE_API_URL=https://your-render-service.onrender.com/api/v1`.
+4. Redeploy after changing environment variables. `client/vercel.json` sends
+   client-side routes to the Vite entry page, and the Vite base path is `/`.
 
-Local tests and a successful build are necessary but do not certify a production deployment. Validate the real domains, cookies, database access, authorization, and upload flow before launch.
+`VITE_API_URL` is public client configuration, not a secret. Do not put database
+credentials, Cloudinary secrets, or `JWT_SECRET` in Vercel.
+
+## MongoDB Atlas
+
+1. Create a database user with a strong unique password and only the database
+   permissions the application needs.
+2. In Atlas Network Access, allow Render's outbound IP addresses when
+   available. If the Render plan uses changing addresses, prefer a static
+   outbound IP option. `0.0.0.0/0` is a broader fallback and should only be
+   used with strong credentials and least-privilege database access.
+3. Put the Atlas connection string in Render's `MONGODB_URI`. Replace its
+   placeholders and percent-encode special characters in the username or
+   password. Never commit or expose the completed URI.
+
+## Local environment files
+
+- Copy `server/.env.example` to `server/.env` for local backend development.
+- Copy `client/.env.example` to `client/.env` for local frontend development.
+- `.env` files are ignored by Git. Keep production secrets in Render.
+
+## Verification after deployment
+
+Request `https://your-render-service.onrender.com/api/health` and expect a
+successful JSON response. Then open the Vercel URL, reload a nested client
+route, and exercise registration/login plus authenticated API operations.
+Confirm browser API requests use the Render `/api/v1` URL and that the
+production Vercel origin passes CORS and CSRF checks. No live deployment has
+been created as part of this recovery.

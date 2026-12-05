@@ -1,1 +1,1 @@
-export {NotFound as default} from "../GenericPages";
+export {NotFound as default} from "./GenericPages";
