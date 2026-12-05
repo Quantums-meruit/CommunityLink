@@ -35,3 +35,13 @@
 - **Work completed:** Improved the in-app notifications page and documented its API.
 - **Branch:** `feature/notifications`
 - **PRs I opened:** [#21 — Improve in-app notifications](
+
+### Calvin Mutungi
+
+#### Week 12
+- **Work completed:** Audited the events and registrations backend routes and frontend integration, and added unit tests covering `Event` and `EventRegistration` model validation and unique indexing.
+- **Branch:** `feature/asg-events`
+- **PRs I opened:** Pending (opening from `feature/asg-events`).
+- **PRs I reviewed:** None recorded.
+- **Issues I closed:** None recorded.
+
