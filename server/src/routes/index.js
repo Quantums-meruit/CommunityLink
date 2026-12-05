@@ -1033,6 +1033,70 @@ router.get(
   })
 );
 
+// Like a published post. MongoDB's $addToSet makes repeated likes idempotent.
+router.post(
+  "/posts/:id/like",
+  protect,
+  asyncRoute(async (req, res) => {
+    const post = await Post.findById(req.params.id).populate("community");
+
+    if (!post || post.status !== "published") {
+      return fail(res, 404, "Post not found.");
+    }
+
+    if (
+      post.community.visibility === "private" &&
+      !(await member(req.user.id, post.community.id)) &&
+      !isAdmin(req)
+    ) {
+      return fail(res, 403, "Membership required.");
+    }
+
+    const updatedPost = await Post.findByIdAndUpdate(
+      post.id,
+      { $addToSet: { likes: req.user.id } },
+      { new: true }
+    ).select("likes");
+
+    return ok(res, {
+      liked: true,
+      likeCount: updatedPost.likes.length,
+    });
+  })
+);
+
+// Unlike a published post. Pulling a missing user is also safe to repeat.
+router.delete(
+  "/posts/:id/like",
+  protect,
+  asyncRoute(async (req, res) => {
+    const post = await Post.findById(req.params.id).populate("community");
+
+    if (!post || post.status !== "published") {
+      return fail(res, 404, "Post not found.");
+    }
+
+    if (
+      post.community.visibility === "private" &&
+      !(await member(req.user.id, post.community.id)) &&
+      !isAdmin(req)
+    ) {
+      return fail(res, 403, "Membership required.");
+    }
+
+    const updatedPost = await Post.findByIdAndUpdate(
+      post.id,
+      { $pull: { likes: req.user.id } },
+      { new: true }
+    ).select("likes");
+
+    return ok(res, {
+      liked: false,
+      likeCount: updatedPost.likes.length,
+    });
+  })
+);
+
 // Add a comment to a published post.
 router.post(
   "/posts/:id/comments",
