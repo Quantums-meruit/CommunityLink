@@ -866,21 +866,45 @@ router.get(
       return fail(res, 403, "Membership required.");
     }
 
-    ok(
-      res,
-      await page(
-        Post,
-        {
-          community: community.id,
-          status: "published",
-        },
-        req,
-        {
-          path: "author",
-          select: "name avatar",
-        }
-      )
+    const result = await page(
+      Post,
+      {
+        community: community.id,
+        status: "published",
+      },
+      req,
+      {
+        path: "author",
+        select: "name avatar",
+      }
     );
+
+    // Load comments for the current page in one query instead of one request
+    // per post. This keeps feed request count constant as the feed grows.
+    const postIds = result.items.map((post) => post._id);
+    const comments = postIds.length
+      ? await Comment.find({
+          post: { $in: postIds },
+          status: "published",
+        })
+          .populate("author", "name avatar")
+          .sort({ createdAt: 1 })
+      : [];
+
+    const commentsByPost = new Map();
+    for (const comment of comments) {
+      const key = comment.post.toString();
+      const list = commentsByPost.get(key) || [];
+      list.push(comment);
+      commentsByPost.set(key, list);
+    }
+
+    result.items = result.items.map((post) => ({
+      ...post.toObject(),
+      comments: commentsByPost.get(post.id) || [],
+    }));
+
+    ok(res, result);
   })
 );
 
@@ -1126,9 +1150,10 @@ router.post(
     const comment = await Comment.create({
       post: post.id,
       author: req.user.id,
-      content: req.body.content,
+      content: req.body.content.trim(),
     });
 
+    await comment.populate("author", "name avatar");
     ok(res, { comment }, 201);
   })
 );
