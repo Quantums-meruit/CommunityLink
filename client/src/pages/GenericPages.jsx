@@ -312,7 +312,7 @@ function PostItem({ post }) {
         const payload = unwrapData(response);
         setComments(Array.isArray(payload.comments) ? payload.comments : []);
       })
-      .catch(() => {});
+      .catch((requestError) => setMessage(requestError.message));
   }, [post._id]);
 
   async function comment(e) {
@@ -467,26 +467,57 @@ export function OpportunityDetail() {
 
 export function Applications() {
   const [items, setItems] = useState([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api
-      .get("/applications/me")
-      .then((response) => {
+    let active = true;
+
+    async function loadApplications() {
+      try {
+        const response = await api.get("/applications/me");
         const payload = unwrapData(response);
-        setItems(Array.isArray(payload.applications) ? payload.applications : []);
-      })
-      .catch(() => {});
+        if (active) {
+          setItems(
+            Array.isArray(payload.applications) ? payload.applications : []
+          );
+        }
+      } catch (requestError) {
+        if (active) {
+          setError(requestError.message);
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadApplications();
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
     <section>
       <h1>My applications</h1>
-      {items.map((application) => (
-        <article className="list-row" key={application._id}>
-          <strong>{application.opportunity?.title}</strong>
-          <span>{application.status}</span>
-        </article>
-      ))}
+      <ErrorMessage>{error}</ErrorMessage>
+      {loading ? (
+        <Loading />
+      ) : items.length ? (
+        items.map((application) => (
+          <article className="list-row" key={application._id}>
+            <strong>{application.opportunity?.title}</strong>
+            <span>{application.status}</span>
+          </article>
+        ))
+      ) : (
+        <EmptyState
+          title="No applications yet"
+          text="Applications you submit will appear here."
+        />
+      )}
     </section>
   );
 }

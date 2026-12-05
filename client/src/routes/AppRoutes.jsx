@@ -22,6 +22,9 @@ const BusinessSubmissionPage = lazy(() =>
 const BusinessReviewPage = lazy(() =>
   import("../pages/Admin/BusinessReviewPage")
 );
+const EventDetailsPage = lazy(() =>
+  import("../pages/Events/EventDetailsPage")
+);
 
 const lazyGenericPage = (name) =>
   lazy(() =>
@@ -37,7 +40,6 @@ const CreateCommunity = lazyGenericPage("CreateCommunity");
 const CreateEvent = lazyGenericPage("CreateEvent");
 const CreateOpportunity = lazyGenericPage("CreateOpportunity");
 const CommunityDetail = lazyGenericPage("CommunityDetail");
-const EventDetail = lazyGenericPage("EventDetail");
 const OpportunityDetail = lazyGenericPage("OpportunityDetail");
 const Applications = lazyGenericPage("Applications");
 const Notifications = lazyGenericPage("Notifications");
@@ -61,7 +63,7 @@ export default function AppRoutes() {
           <Route path="communities" element={<Communities />} />
           <Route path="communities/:id" element={<CommunityDetail />} />
           <Route path="events" element={<Events />} />
-          <Route path="events/:id" element={<EventDetail />} />
+          <Route path="events/:id" element={<EventDetailsPage />} />
           <Route path="businesses" element={<BusinessListPage />} />
           <Route path="businesses/:id" element={<BusinessDetailsPage />} />
           <Route path="opportunities" element={<Opportunities />} />

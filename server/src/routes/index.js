@@ -486,15 +486,24 @@ router.get(
         : {}),
     };
 
-    // Private communities are not shown to unauthenticated visitors.
+    // Private communities are visible only to owners, active members and admins.
+    const activeMemberships = req.user && !isAdmin(req)
+      ? await Membership.distinct("community", {
+          user: req.user.id,
+          status: "active",
+        })
+      : [];
     const visibilityFilter = !req.user
       ? { visibility: "public" }
-      : {
-          $or: [
-            { visibility: "public" },
-            { owner: req.user.id },
-          ],
-        };
+      : isAdmin(req)
+        ? {}
+        : {
+            $or: [
+              { visibility: "public" },
+              { owner: req.user.id },
+              { _id: { $in: activeMemberships } },
+            ],
+          };
 
     const filter = { ...filterBase, ...visibilityFilter };
 
@@ -504,9 +513,8 @@ router.get(
         { $or: filterBase.$or },
         visibilityFilter,
       ];
+      delete filter.$or;
     }
-
-    delete filter.$or;
 
     ok(
       res,
@@ -791,6 +799,11 @@ router.patch(
       return fail(res, 403, "Community manager access required.");
     }
 
+    const community = await Community.findById(req.params.id);
+    if (!community) {
+      return fail(res, 404, "Community not found.");
+    }
+
     const membership = await Membership.findOne({
       community: req.params.id,
       user: req.params.userId,
@@ -798,6 +811,17 @@ router.patch(
 
     if (!membership) {
       return fail(res, 404, "Membership not found.");
+    }
+
+    if (
+      membership.user.toString() === community.owner.toString() &&
+      !isAdmin(req)
+    ) {
+      return fail(
+        res,
+        403,
+        "Only an administrator can change the owner membership."
+      );
     }
 
     const { status, role } = req.body;
@@ -1240,7 +1264,14 @@ router.get(
       return fail(res, 403, "Membership required.");
     }
 
-    ok(res, { event });
+    const registration = req.user
+      ? await EventRegistration.findOne({
+          event: event.id,
+          user: req.user.id,
+        })
+      : null;
+
+    ok(res, { event, registration });
   })
 );
 
@@ -1278,6 +1309,18 @@ router.patch(
 
     if (event.endsAt <= event.startsAt) {
       return fail(res, 400, "Event end must be after start.");
+    }
+
+    if (
+      event.capacity !== undefined &&
+      event.capacity !== null &&
+      event.capacity < event.registeredCount
+    ) {
+      return fail(
+        res,
+        400,
+        "Event capacity cannot be lower than existing registrations."
+      );
     }
 
     await event.save();
@@ -1361,6 +1404,7 @@ router.post(
       {
         _id: event.id,
         status: "upcoming",
+        startsAt: { $gt: new Date() },
         ...(event.capacity
           ? { registeredCount: { $lt: event.capacity } }
           : {}),
@@ -1738,7 +1782,7 @@ router.get(
   "/opportunities",
   optionalAuth,
   asyncRoute(async (req, res) => {
-    const filter = {
+    const filterBase = {
       status: "published",
       ...(req.query.category
         ? { category: req.query.category }
@@ -1763,27 +1807,31 @@ router.get(
         : {}),
     };
 
-    const rows = await page(Opportunity, filter, req);
+    const memberships =
+      req.user && !isAdmin(req)
+        ? await Membership.distinct("community", {
+            user: req.user.id,
+            status: "active",
+          })
+        : [];
+    const visibilityFilter = !req.user
+      ? { $or: [{ community: null }] }
+      : isAdmin(req)
+        ? {}
+        : {
+            $or: [
+              { community: null },
+              { community: { $in: memberships } },
+            ],
+          };
+    const filter = { ...filterBase, ...visibilityFilter };
 
-    if (!req.user) {
-      rows.items = rows.items.filter((item) => !item.community);
-    } else {
-      const memberships = await Membership.find({
-        user: req.user.id,
-        status: "active",
-      }).distinct("community");
-
-      rows.items = rows.items.filter(
-        (item) =>
-          !item.community ||
-          memberships.some(
-            (membershipId) =>
-              membershipId.toString() === item.community.toString()
-          )
-      );
+    if (filterBase.$or && visibilityFilter.$or) {
+      filter.$and = [{ $or: filterBase.$or }, visibilityFilter];
+      delete filter.$or;
     }
 
-    ok(res, rows);
+    ok(res, await page(Opportunity, filter, req));
   })
 );
 

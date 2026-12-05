@@ -6,7 +6,11 @@ export function errorHandler(error, req, res, next) {
   }
 
   // Determine the appropriate HTTP status for each error type.
-  let status = error.statusCode || 500;
+  const errorStatus = error.statusCode ?? error.status;
+  let status =
+    Number.isInteger(errorStatus) && errorStatus >= 400 && errorStatus < 600
+      ? errorStatus
+      : 500;
 
   // A request from an untrusted origin must receive Forbidden, not Server Error.
   if (error.message === "Origin not allowed by CORS.") {
@@ -26,19 +30,32 @@ export function errorHandler(error, req, res, next) {
   }
 
   // Return clear messages without exposing internal server details.
-  const message =
-    error.code === 11000
-      ? "A record with that value already exists."
-      : error.name === "ValidationError" ||
-          error.name === "CastError"
-        ? "Submitted data is invalid."
-        : status >= 500
-          ? "An unexpected server error occurred."
-          : error.message;
+  let message = error.message;
 
-  // Log unexpected server errors for debugging.
+  if (error.code === 11000) {
+    message = "A record with that value already exists.";
+  } else if (
+    error.name === "ValidationError" ||
+    error.name === "CastError"
+  ) {
+    message = "Submitted data is invalid.";
+  } else if (error.type === "entity.parse.failed") {
+    message = "Request body contains invalid JSON.";
+  } else if (error.type === "entity.too.large") {
+    message = "Request body is too large.";
+  } else if (status >= 500) {
+    message = "An unexpected server error occurred.";
+  }
+
+  // Avoid logging the error object: request-parser errors can carry raw bodies.
   if (status >= 500) {
-    console.error(error);
+    console.error("API request failed", {
+      method: req.method,
+      path: req.path,
+      status,
+      errorName: error.name,
+      errorCode: error.code,
+    });
   }
 
   // Keep the existing CommunityLink API error response format.
@@ -48,4 +65,3 @@ export function errorHandler(error, req, res, next) {
     ...(error.details ? { details: error.details } : {}),
   });
 }
-
