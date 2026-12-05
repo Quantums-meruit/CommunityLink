@@ -36,13 +36,15 @@ test("liking a post persists the user ID and returns the updated count", async (
   let update;
 
   User.findById = () => ({ select: async () => user });
-  Post.findById = async () => ({
-    id: postId.toString(),
-    status: "published",
-    community: {
-      id: communityId.toString(),
-      visibility: "public",
-    },
+  Post.findById = () => ({
+    populate: async () => ({
+      id: postId.toString(),
+      status: "published",
+      community: {
+        id: communityId.toString(),
+        visibility: "public",
+      },
+    }),
   });
   Post.findByIdAndUpdate = (id, operation, options) => {
     update = { id, operation, options };
@@ -90,13 +92,15 @@ test("unliking a post removes the user ID and returns the updated count", async 
   let update;
 
   User.findById = () => ({ select: async () => user });
-  Post.findById = async () => ({
-    id: postId.toString(),
-    status: "published",
-    community: {
-      id: communityId.toString(),
-      visibility: "public",
-    },
+  Post.findById = () => ({
+    populate: async () => ({
+      id: postId.toString(),
+      status: "published",
+      community: {
+        id: communityId.toString(),
+        visibility: "public",
+      },
+    }),
   });
   Post.findByIdAndUpdate = (id, operation, options) => {
     update = { id, operation, options };
