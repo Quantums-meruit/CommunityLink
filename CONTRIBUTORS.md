@@ -6,6 +6,7 @@
 |------|--------|------|---------------|
 | Evans Wairimu | [@WairimuEvans](https://github.com/WairimuEvans) | Authentication and profiles | Registration validation, profile update security, shared profile state synchronisation |
 | Claire Gakuru | [@gakuruclaire39-cmd](https://github.com/gakuruclaire39-cmd) | Communication (in-app notifications) | Notification list with read/unread states, individual and bulk mark-as-read actions, loading/error/empty states, and notification API documentation |
+| Grace Wambui | [@gracewambui0432](https://github.com/gracewambui0432) | Business directory | Public business search and category filtering, business details and submissions, validation, and administrator approval/rejection |
 
 ## Weekly Log
 
@@ -13,6 +14,15 @@
 
 #### Week 12
 - **PRs I opened:** [#8 — Harden registration validation](https://github.com/Quantums-meruit/CommunityLink/pull/8), [#9 — Restrict avatar changes to the upload endpoint](https://github.com/Quantums-meruit/CommunityLink/pull/9), [#10 — Keep shared profile state in sync after edits](https://github.com/Quantums-meruit/CommunityLink/pull/10)
+- **PRs I reviewed:** None recorded.
+- **Issues I closed:** None recorded.
+
+### Grace Wambui
+
+#### Week 12
+- **Work completed:** Implemented business directory search and category filtering, listing details and submissions, server-side validation, and administrator review.
+- **Branch:** `feature/business-directory`
+- **PRs I opened:** [#22 — Feature/business directory](https://github.com/Quantums-meruit/CommunityLink/pull/22) (merged).
 - **PRs I reviewed:** None recorded.
 - **Issues I closed:** None recorded.
 
