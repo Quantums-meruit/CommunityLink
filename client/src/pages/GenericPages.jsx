@@ -512,7 +512,15 @@ export function Notifications() {
 }
 
 export function AdminDashboard() {
-  return <section><h1>Admin dashboard</h1><p>Admin tools are available here.</p></section>;
+  return (
+    <section>
+      <h1>Admin dashboard</h1>
+      <p>Review and manage community submissions.</p>
+      <Link className="button button-primary" to="/admin/businesses">
+        Review business submissions
+      </Link>
+    </section>
+  );
 }
 
 export function NotFound() {
