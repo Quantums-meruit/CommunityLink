@@ -1,3 +1,4 @@
+import { hasValidImageSignature } from "../src/middleware/uploadMiddleware.js";
 import test from "node:test";import assert from "node:assert/strict";import app from "../src/app.js";
 test("health endpoint reports that the API is alive",async()=>{const server=app.listen(0);try{const address=server.address();const response=await fetch(`http://127.0.0.1:${address.port}/api/health`);assert.equal(response.status,200);const body=await response.json();assert.equal(body.success,true);assert.equal(body.status,"alive");}finally{server.close();}});
 test("unknown API paths return a structured 404",async()=>{const server=app.listen(0);try{const address=server.address();const response=await fetch(`http://127.0.0.1:${address.port}/api/v1/not-a-route`);assert.equal(response.status,404);const body=await response.json();assert.equal(body.success,false);assert.match(body.message,/Route not found/);}finally{server.close();}});
@@ -64,4 +65,28 @@ test("logout clears the HTTP-only authentication cookie", async () => {
   } finally {
     server.close();
   }
+});
+
+
+test("avatar signature check recognizes matching JPEG, PNG and WebP headers", () => {
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0x00]);
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const webp = Buffer.from("RIFF0000WEBP", "ascii");
+
+  assert.equal(hasValidImageSignature(jpeg, "image/jpeg"), true);
+  assert.equal(hasValidImageSignature(png, "image/png"), true);
+  assert.equal(hasValidImageSignature(webp, "image/webp"), true);
+});
+
+test("avatar validation rejects mismatched image MIME types", () => {
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0x00]);
+
+  assert.equal(hasValidImageSignature(jpeg, "image/png"), false);
+  assert.equal(hasValidImageSignature(jpeg, "image/webp"), false);
+});
+
+test("avatar signature check rejects unsupported MIME types and non-buffer data", () => {
+  assert.equal(hasValidImageSignature(Buffer.from("not an image"), "image/jpeg"), false);
+  assert.equal(hasValidImageSignature("image bytes", "image/jpeg"), false);
+  assert.equal(hasValidImageSignature(Buffer.alloc(0), "image/png"), false);
 });
