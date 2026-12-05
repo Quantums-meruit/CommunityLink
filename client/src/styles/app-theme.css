@@ -500,6 +500,63 @@ select:focus-visible {
   border-radius: 10px;
 }
 
+.business-search {
+  max-width: 860px;
+}
+
+.business-review-list {
+  display: grid;
+  gap: 16px;
+}
+
+.business-review-card {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.business-review-card h2 {
+  margin-bottom: 12px;
+  color: #152b4f;
+  font-size: 20px;
+}
+
+.business-review-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.business-contact {
+  display: grid;
+  gap: 12px;
+  margin: 28px 0;
+}
+
+.business-contact div {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 12px;
+}
+
+.business-contact dt {
+  color: #526580;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.business-contact dd {
+  margin: 0;
+  font-size: 13px;
+}
+
+.business-contact a,
+.detail-panel > a {
+  color: #4b46c7;
+  font-weight: 700;
+}
+
 .profile-shell {
   max-width: 1240px;
   grid-template-columns: minmax(0, 1fr);

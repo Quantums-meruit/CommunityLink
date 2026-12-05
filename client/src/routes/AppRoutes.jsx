@@ -10,6 +10,18 @@ const LoginPage = lazy(() => import("../pages/Auth/LoginPage"));
 const RegisterPage = lazy(() => import("../pages/Auth/RegisterPage"));
 const DashboardPage = lazy(() => import("../pages/Dashboard/DashboardPage"));
 const ProfilePage = lazy(() => import("../pages/Profile/ProfilePage"));
+const BusinessListPage = lazy(() =>
+  import("../pages/Businesses/BusinessListPage")
+);
+const BusinessDetailsPage = lazy(() =>
+  import("../pages/Businesses/BusinessDetailsPage")
+);
+const BusinessSubmissionPage = lazy(() =>
+  import("../pages/Businesses/BusinessSubmissionPage")
+);
+const BusinessReviewPage = lazy(() =>
+  import("../pages/Admin/BusinessReviewPage")
+);
 
 const lazyGenericPage = (name) =>
   lazy(() =>
@@ -20,15 +32,12 @@ const lazyGenericPage = (name) =>
 
 const Communities = lazyGenericPage("Communities");
 const Events = lazyGenericPage("Events");
-const Businesses = lazyGenericPage("Businesses");
 const Opportunities = lazyGenericPage("Opportunities");
 const CreateCommunity = lazyGenericPage("CreateCommunity");
 const CreateEvent = lazyGenericPage("CreateEvent");
-const CreateBusiness = lazyGenericPage("CreateBusiness");
 const CreateOpportunity = lazyGenericPage("CreateOpportunity");
 const CommunityDetail = lazyGenericPage("CommunityDetail");
 const EventDetail = lazyGenericPage("EventDetail");
-const BusinessDetail = lazyGenericPage("BusinessDetail");
 const OpportunityDetail = lazyGenericPage("OpportunityDetail");
 const Applications = lazyGenericPage("Applications");
 const Notifications = lazyGenericPage("Notifications");
@@ -53,8 +62,8 @@ export default function AppRoutes() {
           <Route path="communities/:id" element={<CommunityDetail />} />
           <Route path="events" element={<Events />} />
           <Route path="events/:id" element={<EventDetail />} />
-          <Route path="businesses" element={<Businesses />} />
-          <Route path="businesses/:id" element={<BusinessDetail />} />
+          <Route path="businesses" element={<BusinessListPage />} />
+          <Route path="businesses/:id" element={<BusinessDetailsPage />} />
           <Route path="opportunities" element={<Opportunities />} />
           <Route path="opportunities/:id" element={<OpportunityDetail />} />
           <Route path="dashboard" element={guard(<DashboardPage />)} />
@@ -66,7 +75,7 @@ export default function AppRoutes() {
           <Route path="events/create" element={guard(<CreateEvent />)} />
           <Route
             path="businesses/create"
-            element={guard(<CreateBusiness />)}
+            element={guard(<BusinessSubmissionPage />)}
           />
           <Route
             path="opportunities/create"
@@ -80,6 +89,16 @@ export default function AppRoutes() {
               <ProtectedRoute>
                 <AdminRoute>
                   <AdminDashboard />
+                </AdminRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="admin/businesses"
+            element={
+              <ProtectedRoute>
+                <AdminRoute>
+                  <BusinessReviewPage />
                 </AdminRoute>
               </ProtectedRoute>
             }
