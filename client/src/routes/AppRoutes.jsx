@@ -42,6 +42,7 @@ const CreateOpportunity = lazyGenericPage("CreateOpportunity");
 const CommunityDetail = lazyGenericPage("CommunityDetail");
 const OpportunityDetail = lazyGenericPage("OpportunityDetail");
 const Applications = lazyGenericPage("Applications");
+const OpportunityApplications = lazyGenericPage("OpportunityApplications");ssss
 const Notifications = lazyGenericPage("Notifications");
 const AdminDashboard = lazyGenericPage("AdminDashboard");
 const GenericNotFound = lazyGenericPage("NotFound");
@@ -68,6 +69,7 @@ export default function AppRoutes() {
           <Route path="businesses/:id" element={<BusinessDetailsPage />} />
           <Route path="opportunities" element={<Opportunities />} />
           <Route path="opportunities/:id" element={<OpportunityDetail />} />
+          <Route path="opportunities/:id/applications" element={<OpportunityApplications />} />
           <Route path="dashboard" element={guard(<DashboardPage />)} />
           <Route path="profile" element={guard(<ProfilePage />)} />
           <Route
